@@ -28,3 +28,13 @@ ATTACKER_NETWORK = "175.45.176.0/24"
 # Resource limits for the whole project
 DISK_BUDGET_BYTES = 25 * 1024**3
 MEMORY_LIMIT_BYTES = 8 * 1024**3
+
+# Number of NFStream worker processes; fixed because nDPI keeps some state per worker, so another
+# number changes a few application names. Three workers need a machine with four cores.
+NFSTREAM_WORKERS = 3
+
+# Flows kept in memory before they are written to disk
+FLOW_BATCH_ROWS = 20_000
+
+# Increase this number whenever the columns or their meaning change: old caches are rebuilt
+FLOW_SCHEMA_VERSION = 2
