@@ -1,0 +1,21 @@
+# Large private dataset: never committed
+DATASET.zip
+
+# Local work folder and assistant files: never committed
+.hq/
+CLAUDE.md
+.claude/
+
+# Python environment and tool caches
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Build output
+build/
+dist/
+*.egg-info/

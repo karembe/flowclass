@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "flowclass"
+version = "0.1.0"
+description = "Supervised flow classification of cyber attacks with NFStream and scikit-learn"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "nfstream==6.6.0",
+    "scikit-learn",
+    "pandas",
+    "numpy",
+    "pyarrow",
+    "matplotlib",
+    "psutil",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["flowclass"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

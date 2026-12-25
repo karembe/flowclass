@@ -1,0 +1,30 @@
+"""Central configuration: paths, NFStream timeouts, fan window, seed and resource limits."""
+
+import os
+from pathlib import Path
+
+# Repository root: this file lives in <root>/flowclass/config.py
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+# Private dataset zip (never committed, never modified)
+DATASET_ZIP = REPO_ROOT / "DATASET.zip"
+
+# Cache for small results; can be moved with the FLOWCLASS_CACHE_DIR variable
+CACHE_DIR = Path(os.environ.get("FLOWCLASS_CACHE_DIR", REPO_ROOT / ".hq" / "data"))
+
+# NFStream flow timeouts, in seconds, as required by the assignment
+IDLE_TIMEOUT = 60
+ACTIVE_TIMEOUT = 120
+
+# Size T in seconds of the sliding window used for fan-in and fan-out features
+FAN_WINDOW_SECONDS = 60
+
+# Fixed seed so that every split and every model is reproducible
+RANDOM_SEED = 42
+
+# Attacker network used to recognise malicious sources
+ATTACKER_NETWORK = "175.45.176.0/24"
+
+# Resource limits for the whole project
+DISK_BUDGET_BYTES = 25 * 1024**3
+MEMORY_LIMIT_BYTES = 8 * 1024**3
