@@ -13,7 +13,7 @@ same rule, and held-out flows never change the values of any other row.
 
 import math
 from dataclasses import dataclass
-from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -86,12 +86,12 @@ def _window_milliseconds(window_seconds: float) -> int:
     """Turn T into a width for start times, which are whole milliseconds.
 
     A contact counts if its age in milliseconds is below 1000 * T, so for whole ages the width is
-    1000 * T rounded up. Decimal keeps the T that was written: in floats, 0.007 * 1000 is slightly
-    above 7 and would wrongly round up to 8.
+    1000 * T rounded up. A fraction keeps the T that was written, exactly: in floats, 0.007 * 1000 is
+    slightly above 7 and would wrongly round up to 8.
     """
     if not (math.isfinite(window_seconds) and window_seconds > 0):
         raise ValueError("the window must be a positive number of seconds")
-    return math.ceil(Decimal(str(float(window_seconds))) * 1000)
+    return math.ceil(Fraction(str(float(window_seconds))) * 1000)
 
 
 def fan_views(
@@ -142,16 +142,27 @@ class FlowViews:
     """The only door to model inputs: it always takes the fan columns of the requested view."""
 
     def __init__(
-        self, data: pd.DataFrame, split: splits.Split, window_seconds: float = config.FAN_WINDOW_SECONDS
+        self,
+        data: pd.DataFrame,
+        split: splits.Split,
+        window_seconds: float = config.FAN_WINDOW_SECONDS,
+        views: dict[int, pd.DataFrame] | None = None,
     ):
-        """data is the table of dataset.load_dataset with MEASURE_COLUMNS, split is made from it."""
+        """data is the table of dataset.load_dataset with MEASURE_COLUMNS, split is made from it.
+
+        views gives the six fan tables if they were already computed, indexed by flow ID.
+        """
         self.split = split
         self._data = data.set_index("flow_id").sort_index()
         # split.rows is sorted by flow ID as well
         if not np.array_equal(self._data.index.to_numpy(), split.rows["flow_id"].to_numpy()):
             raise ValueError("the split was not made from these flows")
         self._fold = pd.Series(split.rows["fold"].to_numpy(), index=self._data.index)
-        self._fan = fan_views(self._data, self._fold.to_numpy(), window_seconds)
+        if views is None:
+            views = fan_views(self._data, self._fold.to_numpy(), window_seconds)
+        if set(views) != set(VIEWS) or not all(view.index.equals(self._data.index) for view in views.values()):
+            raise ValueError("the fan views were not made from these flows")
+        self._fan = views
 
     def select(self, flow_ids: np.ndarray, view: int = splits.HOLDOUT) -> Subset:
         """Return the given flows as seen in one view. Fold views refuse outer test flows."""

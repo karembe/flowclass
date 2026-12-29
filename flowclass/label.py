@@ -69,7 +69,7 @@ def parse_ground_truth(content: bytes) -> pd.DataFrame:
     return rows
 
 
-def _join_keys(table: pd.DataFrame) -> pd.DataFrame:
+def join_keys(table: pd.DataFrame) -> pd.DataFrame:
     """Write the two ends of each conversation as "address:port", in a fixed order."""
     source = (table["src_ip"].astype(str) + ":" + table["src_port"].astype(str)).to_numpy(dtype=object)
     destination = (table["dst_ip"].astype(str) + ":" + table["dst_port"].astype(str)).to_numpy(dtype=object)
@@ -89,11 +89,11 @@ def _candidate_pairs(flows: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
     The merge is a hash join: only flows and rows that share a key are ever put side by side.
     Flows and rows are given by their position.
     """
-    flow_side = _join_keys(flows)
+    flow_side = join_keys(flows)
     flow_side["flow"] = np.arange(len(flows))
     flow_side["flow_first"] = flows[FLOW_TIMES[0]].to_numpy(dtype=np.int64)
     flow_side["flow_last"] = flows[FLOW_TIMES[1]].to_numpy(dtype=np.int64)
-    row_side = _join_keys(rows)
+    row_side = join_keys(rows)
     row_side["row"] = np.arange(len(rows))
     row_side["row_first"] = rows[ROW_TIMES[0]].to_numpy(dtype=np.int64)
     row_side["row_last"] = rows[ROW_TIMES[1]].to_numpy(dtype=np.int64)

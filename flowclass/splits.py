@@ -229,6 +229,20 @@ def _audit(
     return audit, gaps, _eligibility(flows)
 
 
+def _stratum_codes(data: pd.DataFrame) -> np.ndarray:
+    """Number the (application, scope, label) combination of each flow, as in STRATA."""
+    apps = pd.Categorical(data.application, categories=dataset.APPLICATIONS).codes
+    scopes = pd.Categorical(data.scope, categories=dataset.SCOPES).codes
+    return (apps * 2 + scopes) * 2 + data.label.to_numpy(dtype=np.int8)
+
+
+def split_from_rows(rows: pd.DataFrame) -> Split:
+    """Complete a table of already assigned folds, new or read from disk, with its audit."""
+    rows = rows.sort_values("flow_id", ignore_index=True)
+    groups, _ = pd.factorize(rows.group_id)
+    return Split(rows, *_audit(groups, _stratum_codes(rows), rows.fold.to_numpy()))
+
+
 def make_split(data: pd.DataFrame, seed: int = config.RANDOM_SEED) -> Split:
     """Build the global 80/20 holdout, then stratify only its training groups into five folds."""
     dataset.check_applications(data.application)
@@ -236,13 +250,10 @@ def make_split(data: pd.DataFrame, seed: int = config.RANDOM_SEED) -> Split:
         raise ValueError("expected unique flow IDs and non-missing connection groups")
     if not data.label.isin([0, 1]).all() or not data.scope.isin(dataset.SCOPES).all():
         raise ValueError("expected binary labels and covered/later scopes")
-    apps = pd.Categorical(data.application, categories=dataset.APPLICATIONS).codes
-    scopes = pd.Categorical(data.scope, categories=dataset.SCOPES).codes
-    strata = (apps * 2 + scopes) * 2 + data.label.to_numpy(dtype=np.int8)
+    strata = _stratum_codes(data)
     groups, _ = pd.factorize(data.group_id, sort=True)
     rng = np.random.default_rng(seed)
     train = _place(groups, strata, (0.8, 0.2), rng) == 0
     fold = np.zeros(len(data), dtype=np.int8)
     fold[train] = 1 + _place(groups[train], strata[train], (0.2,) * 5, rng)
-    rows = data[["flow_id", "group_id", "application", "scope", "label"]].assign(fold=fold)
-    return Split(rows.sort_values("flow_id", ignore_index=True), *_audit(groups, strata, fold))
+    return split_from_rows(data[["flow_id", "group_id", "application", "scope", "label"]].assign(fold=fold))

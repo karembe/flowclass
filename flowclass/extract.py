@@ -250,11 +250,10 @@ def seal_file(path: Path) -> None:
         output.write(_checksum_without(content, EMPTY_CHECKSUM))
 
 
-def read_manifest(path: Path) -> dict | None:
-    """Return the manifest of a valid finished file, or None if it is missing or unusable.
+def read_sealed_manifest(path: Path) -> dict | None:
+    """Return the manifest of any file closed by seal_file, or None if it is missing or damaged.
 
     The whole file is read, because an intact footer says nothing about the rows before it.
-    A whole capture with an incomplete tail was damaged: results built from it are not valid.
     """
     try:
         content = path.read_bytes()
@@ -263,11 +262,23 @@ def read_manifest(path: Path) -> dict | None:
         if stored != _checksum_without(content, stored):
             return None
         manifest = json.loads(metadata.metadata[MANIFEST_KEY])
-        if manifest["row_count"] != metadata.num_rows:
-            return None
+        return manifest if manifest["row_count"] == metadata.num_rows else None
+    except (OSError, pa.ArrowException, KeyError, TypeError, ValueError):
+        return None
+
+
+def read_manifest(path: Path) -> dict | None:
+    """Return the manifest of a valid finished trace, or None if it is missing or unusable.
+
+    A whole capture with an incomplete tail was damaged: results built from it are not valid.
+    """
+    manifest = read_sealed_manifest(path)
+    if manifest is None:
+        return None
+    try:
         cut = manifest["incomplete_tail_bytes"] != 0
         return None if cut and _covers_whole_capture(manifest["size"], manifest["sample_limit_bytes"]) else manifest
-    except (OSError, pa.ArrowException, KeyError, TypeError, ValueError):
+    except (KeyError, TypeError):
         return None
 
 
@@ -575,7 +586,7 @@ def current_flow_files(
 
 
 @contextmanager
-def _exclusive_cache(paths: CachePaths) -> Iterator[None]:
+def exclusive_cache(paths: CachePaths) -> Iterator[None]:
     """Create the folders, allow a single run at a time and remove files left by a crash."""
     paths.temporary.mkdir(parents=True, exist_ok=True)
     paths.flows.mkdir(parents=True, exist_ok=True)
@@ -602,7 +613,7 @@ def run(
     with zipfile.ZipFile(archive_path) as archive:
         all_traces = list_traces(archive)
         traces = select_traces(all_traces, numbers)
-        with _exclusive_cache(paths):
+        with exclusive_cache(paths):
             copy_ground_truth(archive, paths)
             ignored = ignored_files(all_traces, paths, max_mb)
             if ignored:
@@ -629,7 +640,7 @@ def run(
     return rebuilt
 
 
-def _stop_cleanly_on_signals() -> None:
+def stop_cleanly_on_signals() -> None:
     """Turn Ctrl-C and termination into a normal exit, so that temporary files are deleted.
 
     NFStream swallows KeyboardInterrupt and would let a partial result look complete.
@@ -666,7 +677,7 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("--max-mb", type=positive_int, help="use only the first megabytes of each trace")
     parser.add_argument("--force", action="store_true", help="rebuild even if the cached result is current")
     options = parser.parse_args(arguments)
-    _stop_cleanly_on_signals()
+    stop_cleanly_on_signals()
     run(config.DATASET_ZIP, config.CACHE_DIR, options.traces, options.max_mb, options.force)
 
 

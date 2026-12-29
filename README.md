@@ -16,7 +16,8 @@ UV_CACHE_DIR=.uv-cache uv sync --locked
 UV_CACHE_DIR=.uv-cache uv run --locked pytest -q
 ```
 
-Set `FLOWCLASS_REQUIRE_DATA=1` to also require `DATASET.zip` to be present.
+Set `FLOWCLASS_REQUIRE_DATA=1` to also require `DATASET.zip` and, once `results/dataset_audit.json` exists, the tables
+made by `python -m flowclass.build`. Without it, the tests on real data are skipped when these files are absent.
 
 ## Extract the flows
 
@@ -68,6 +69,27 @@ for negatives excluded by the overlap rule and `unlabelled_attacker` for negativ
 the attacker network. The latter compares the flow start with the last attack end time.
 The `unmatched_rows` table includes every unmatched row. Filter it by `inside_coverage` to inspect
 only the misses that affected the rate.
+
+## Build the dataset
+
+One command extracts, labels, splits and computes the fan features of the 51 distinct traces:
+
+```bash
+UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.build
+```
+
+It writes `flows.parquet`, `splits.parquet` and `fan_views.parquet` in the cache folder, and the measured audit in
+`results/dataset_audit.json`. The next run reuses the extracted traces. The build stops if a packet is unexplained or
+if a memory or disk limit is passed.
+
+- `--sample`: only the first 100 MB of traces 1 and 6, for a quick try. `--sample 50 --traces 2,3` changes both.
+  The tables and the audit of a sample stay in its own `samples` folder
+- `--force`: extract the traces again
+
+The three tables carry the same build id, computed from their inputs and their content. Load them with
+`flowclass.build.open_build()`: it refuses damaged, outdated or mixed tables. In the audit, `full` is every flow and
+`covered` is the flows that start before the last annotation of `TRAIN.gt`. Peak memory adds the resident memory of all
+the processes, so memory shared between them is counted more than once.
 
 ## Configuration
 

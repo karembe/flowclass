@@ -530,7 +530,7 @@ def test_unknown_trace_and_second_run_are_refused(archive, cache):
     with pytest.raises(ValueError, match="99"):
         extract.run(archive, cache, [99])
     paths = extract.CachePaths(cache)
-    with extract._exclusive_cache(paths), pytest.raises(RuntimeError, match="already"):
+    with extract.exclusive_cache(paths), pytest.raises(RuntimeError, match="already"):
         extract.run(archive, cache, [1])
 
 

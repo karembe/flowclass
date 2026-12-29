@@ -1,6 +1,7 @@
 """Check the fan views against a slow and obvious implementation, and the loader's guarantees."""
 
 import os
+from decimal import localcontext
 from time import perf_counter
 
 import numpy as np
@@ -93,6 +94,12 @@ def test_window_is_not_rounded_to_the_nearest_millisecond(window_seconds, gap_ms
     flows = pd.DataFrame({"src_ip": ["a", "a"], "dst_ip": ["b", "c"], START: [0, gap_ms]})
     values = views_of(flows, np.ones(2), window_seconds)[0]
     assert values.src_fan_out.iloc[1] == (2 if inside else 1)
+
+
+def test_window_does_not_depend_on_the_decimal_precision_of_the_caller():
+    with localcontext() as context:
+        context.prec = 7
+        assert fan._window_milliseconds(1.0000004) == 1001
 
 
 def test_equal_times_see_each_other_only_when_visible():
