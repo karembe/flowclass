@@ -1,0 +1,68 @@
+{
+ "FTP": {
+  "knn": {
+   "false_alarms": 8,
+   "from_attacker_network": 8
+  },
+  "mlp": {
+   "false_alarms": 8,
+   "from_attacker_network": 8
+  },
+  "naive_bayes": {
+   "false_alarms": 9,
+   "from_attacker_network": 9
+  },
+  "random_forest": {
+   "false_alarms": 6,
+   "from_attacker_network": 6
+  }
+ },
+ "HTTP": {
+  "knn": {
+   "false_alarms": 53,
+   "from_attacker_network": 53
+  },
+  "mlp": {
+   "false_alarms": 69,
+   "from_attacker_network": 69
+  },
+  "naive_bayes": {
+   "false_alarms": 217,
+   "from_attacker_network": 217
+  },
+  "random_forest": {
+   "false_alarms": 44,
+   "from_attacker_network": 44
+  }
+ },
+ "SMTP": {
+  "knn": {
+   "false_alarms": 1,
+   "from_attacker_network": 0
+  },
+  "random_forest": {
+   "false_alarms": 1,
+   "from_attacker_network": 1
+  }
+ },
+ "SSH": {
+  "naive_bayes": {
+   "false_alarms": 4,
+   "from_attacker_network": 4
+  },
+  "random_forest": {
+   "false_alarms": 4,
+   "from_attacker_network": 4
+  }
+ },
+ "pooled": {
+  "naive_bayes": {
+   "false_alarms": 905,
+   "from_attacker_network": 783
+  },
+  "random_forest": {
+   "false_alarms": 196,
+   "from_attacker_network": 196
+  }
+ }
+}

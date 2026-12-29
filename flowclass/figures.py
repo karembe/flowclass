@@ -57,7 +57,10 @@ def draw_curves(scores: pd.DataFrame, kind: str) -> None:
                 x, y, _ = roc_curve(rows["label"], rows["score"])
             else:
                 y, x, _ = precision_recall_curve(rows["label"], rows["score"])
-            axis.plot(x, y, color=colour, linestyle=line, linewidth=2, label=NAMES[name])
+            # Steps: when many flows share one score, a straight line would show results nobody can get
+            axis.plot(
+                x, y, color=colour, linestyle=line, linewidth=2, label=NAMES[name], drawstyle="steps-post"
+            )
         if kind == "roc":
             # An IDS must stay at very few false alarms: a log scale shows that part of the curve
             axis.set_xscale("log")
@@ -96,7 +99,7 @@ def draw_ablation(ablation: dict) -> None:
 def explain_false_alarms(scores: pd.DataFrame, flows: pd.DataFrame) -> dict:
     """Count the false alarms that come from the attacker network but are not in TRAIN.gt.
 
-    flows gives the column unlabelled_attacker for each flow_id. These alarms are counted as
+    flows gives the text column unlabelled_attacker, empty for normal machines. These alarms count as
     mistakes, but some of them may be real attacks that nobody wrote down.
     """
     joined = scores.merge(flows, on="flow_id", how="left", validate="many_to_one")
@@ -105,7 +108,7 @@ def explain_false_alarms(scores: pd.DataFrame, flows: pd.DataFrame) -> dict:
     for (application, name), rows in alarms.groupby(["trained_on", "model"]):
         report.setdefault(application, {})[name] = {
             "false_alarms": len(rows),
-            "from_attacker_network": int(rows["unlabelled_attacker"].sum()),
+            "from_attacker_network": int((rows["unlabelled_attacker"] != "").sum()),
         }
     return report
 
