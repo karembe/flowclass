@@ -127,13 +127,14 @@ def load_dataset(
     cache_root: Path = config.CACHE_DIR,
     numbers: list[int] | None = None,
     max_mb: int | None = None,
+    extra_columns: tuple[str, ...] = (),
 ) -> pd.DataFrame:
-    """Read only split metadata from validated caches. Correlate across all selected traces."""
+    """Read split metadata (and extra_columns) from validated caches. Correlate across all traces."""
     files = extract.current_flow_files(archive_path, cache_root, max_mb, numbers)
     if not files:
         raise ValueError("no traces to split")
     with zipfile.ZipFile(archive_path) as archive:
         truth = label.parse_ground_truth(extract.read_ground_truth(archive))
-    flows = label.load_flows(files, extra_columns=["application_name"])
+    flows = label.load_flows(files, extra_columns=["application_name", *extra_columns])
     flows["label"] = label.label_flows(flows, truth).flows["label"]
     return prepare_dataset(flows, truth)
