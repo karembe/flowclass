@@ -91,6 +91,33 @@ The three tables carry the same build id, computed from their inputs and their c
 `covered` is the flows that start before the last annotation of `TRAIN.gt`. Peak memory adds the resident memory of all
 the processes, so memory shared between them is counted more than once.
 
+## Run the experiments
+
+After the build, run these steps in this order:
+
+```bash
+UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.experiments cv
+UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.experiments ablation
+UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.experiments test
+UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.figures
+```
+
+- `cv` compares k-NN, Naive Bayes, Random Forest and the MLP on the five folds and chooses their settings
+- `ablation` removes one group of features at a time
+- `test` trains on the 80% and measures once on the 20% test set
+- `figures` draws the curves and studies the errors
+
+`--jobs 8` gives more processor cores to an `experiments` step. The results are written in `results`.
+
+## Build the report and the zip
+
+```bash
+UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.deliver
+```
+
+It needs `pdflatex`. The tables of the report are written from the files in `results`. The build stops if a section
+is longer than the assignment allows. The zip is written in `dist`.
+
 ## Configuration
 
 Paths and parameters are in `flowclass/config.py`.

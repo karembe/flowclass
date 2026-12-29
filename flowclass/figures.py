@@ -11,7 +11,7 @@ matplotlib.use("Agg")  # draw to files, no window needed
 
 import matplotlib.pyplot as plt
 import pandas as pd
-from sklearn.metrics import precision_recall_curve, roc_curve
+from sklearn.metrics import precision_recall_curve, roc_auc_score, roc_curve
 
 from flowclass import config, dataset, experiments, models
 
@@ -96,19 +96,28 @@ def draw_ablation(ablation: dict) -> None:
     plt.close(figure)
 
 
-def explain_false_alarms(scores: pd.DataFrame, flows: pd.DataFrame) -> dict:
-    """Count the false alarms that come from the attacker network but are not in TRAIN.gt.
+def explain_errors(scores: pd.DataFrame, flows: pd.DataFrame) -> dict:
+    """Study the errors separately for normal machines and for the attacker network.
 
-    flows gives the text column unlabelled_attacker, empty for normal machines. These alarms count as
-    mistakes, but some of them may be real attacks that nobody wrote down.
+    flows gives the text column unlabelled_attacker, empty for normal machines. A flow of the attacker
+    network that is not in TRAIN.gt counts as normal, but it may be a real attack nobody wrote down.
+    attacker_roc_auc is computed on the attacker network only: 0.5 means that the model recognises the
+    machine and nothing else, 1 means that it separates the listed attacks from the other flows.
     """
     joined = scores.merge(flows, on="flow_id", how="left", validate="many_to_one")
-    alarms = joined[(joined["label"] == 0) & (joined["score"] > 0.5)]
+    unlisted = (joined["label"] == 0) & (joined["unlabelled_attacker"] != "")
+    joined = joined.assign(unlisted=unlisted, alarm=joined["score"] > 0.5)
     report = {}
-    for (application, name), rows in alarms.groupby(["trained_on", "model"]):
+    for (application, name), rows in joined.groupby(["trained_on", "model"]):
+        normal = rows[(rows["label"] == 0) & ~rows["unlisted"]]
+        attacker = rows[(rows["label"] == 1) | rows["unlisted"]]
+        both = attacker["label"].nunique() == 2
         report.setdefault(application, {})[name] = {
-            "false_alarms": len(rows),
-            "from_attacker_network": int((rows["unlabelled_attacker"] != "").sum()),
+            "normal_machine_flows": len(normal),
+            "normal_machine_false_alarms": int(normal["alarm"].sum()),
+            "unlisted_attacker_flows": int(rows["unlisted"].sum()),
+            "unlisted_attacker_false_alarms": int((rows["unlisted"] & rows["alarm"]).sum()),
+            "attacker_roc_auc": float(roc_auc_score(attacker["label"], attacker["score"])) if both else None,
         }
     return report
 
@@ -122,7 +131,7 @@ def main() -> None:
     draw_curves(scores, "precision_recall")
     draw_ablation(json.loads(experiments.ABLATION_RESULTS.read_text()))
     flows = pd.read_parquet(config.CACHE_DIR / "flows.parquet", columns=["flow_id", "unlabelled_attacker"])
-    ERROR_RESULTS.write_text(json.dumps(explain_false_alarms(scores, flows), indent=1) + "\n")
+    ERROR_RESULTS.write_text(json.dumps(explain_errors(scores, flows), indent=1) + "\n")
     print(f"written: {FIGURES_DIR} and {ERROR_RESULTS}")
 
 

@@ -1,68 +1,198 @@
 {
- "FTP": {
+ "DNS": {
   "knn": {
-   "false_alarms": 8,
-   "from_attacker_network": 8
+   "normal_machine_flows": 5814,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 11,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": 0.6428571428571428
   },
   "mlp": {
-   "false_alarms": 8,
-   "from_attacker_network": 8
+   "normal_machine_flows": 5814,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 11,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": 0.9025974025974026
   },
   "naive_bayes": {
-   "false_alarms": 9,
-   "from_attacker_network": 9
+   "normal_machine_flows": 5814,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 11,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": 0.8181818181818181
   },
   "random_forest": {
-   "false_alarms": 6,
-   "from_attacker_network": 6
+   "normal_machine_flows": 5814,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 11,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": 1.0
+  }
+ },
+ "FTP": {
+  "knn": {
+   "normal_machine_flows": 173,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 9,
+   "unlisted_attacker_false_alarms": 8,
+   "attacker_roc_auc": 0.6466208476517755
+  },
+  "mlp": {
+   "normal_machine_flows": 173,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 9,
+   "unlisted_attacker_false_alarms": 8,
+   "attacker_roc_auc": 0.849942726231386
+  },
+  "naive_bayes": {
+   "normal_machine_flows": 173,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 9,
+   "unlisted_attacker_false_alarms": 9,
+   "attacker_roc_auc": 0.44215349369988544
+  },
+  "random_forest": {
+   "normal_machine_flows": 173,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 9,
+   "unlisted_attacker_false_alarms": 6,
+   "attacker_roc_auc": 0.7056128293241696
   }
  },
  "HTTP": {
   "knn": {
-   "false_alarms": 53,
-   "from_attacker_network": 53
+   "normal_machine_flows": 3050,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 233,
+   "unlisted_attacker_false_alarms": 53,
+   "attacker_roc_auc": 0.8875762825479458
   },
   "mlp": {
-   "false_alarms": 69,
-   "from_attacker_network": 69
+   "normal_machine_flows": 3050,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 233,
+   "unlisted_attacker_false_alarms": 69,
+   "attacker_roc_auc": 0.8898397304755854
   },
   "naive_bayes": {
-   "false_alarms": 217,
-   "from_attacker_network": 217
+   "normal_machine_flows": 3050,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 233,
+   "unlisted_attacker_false_alarms": 217,
+   "attacker_roc_auc": 0.5594459775918655
   },
   "random_forest": {
-   "false_alarms": 44,
-   "from_attacker_network": 44
+   "normal_machine_flows": 3050,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 233,
+   "unlisted_attacker_false_alarms": 44,
+   "attacker_roc_auc": 0.9329279440057805
+  }
+ },
+ "IMAP": {
+  "knn": {
+   "normal_machine_flows": 759,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 0,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": null
+  },
+  "mlp": {
+   "normal_machine_flows": 759,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 0,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": null
+  },
+  "naive_bayes": {
+   "normal_machine_flows": 759,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 0,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": null
+  },
+  "random_forest": {
+   "normal_machine_flows": 759,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 0,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": null
   }
  },
  "SMTP": {
   "knn": {
-   "false_alarms": 1,
-   "from_attacker_network": 0
+   "normal_machine_flows": 1303,
+   "normal_machine_false_alarms": 1,
+   "unlisted_attacker_flows": 1,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": 1.0
+  },
+  "mlp": {
+   "normal_machine_flows": 1303,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 1,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": 1.0
+  },
+  "naive_bayes": {
+   "normal_machine_flows": 1303,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 1,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": 1.0
   },
   "random_forest": {
-   "false_alarms": 1,
-   "from_attacker_network": 1
+   "normal_machine_flows": 1303,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 1,
+   "unlisted_attacker_false_alarms": 1,
+   "attacker_roc_auc": 1.0
   }
  },
  "SSH": {
+  "knn": {
+   "normal_machine_flows": 889,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 4,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": 1.0
+  },
+  "mlp": {
+   "normal_machine_flows": 889,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 4,
+   "unlisted_attacker_false_alarms": 0,
+   "attacker_roc_auc": 1.0
+  },
   "naive_bayes": {
-   "false_alarms": 4,
-   "from_attacker_network": 4
+   "normal_machine_flows": 889,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 4,
+   "unlisted_attacker_false_alarms": 4,
+   "attacker_roc_auc": 0.5
   },
   "random_forest": {
-   "false_alarms": 4,
-   "from_attacker_network": 4
+   "normal_machine_flows": 889,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 4,
+   "unlisted_attacker_false_alarms": 4,
+   "attacker_roc_auc": 1.0
   }
  },
  "pooled": {
   "naive_bayes": {
-   "false_alarms": 905,
-   "from_attacker_network": 783
+   "normal_machine_flows": 30185,
+   "normal_machine_false_alarms": 122,
+   "unlisted_attacker_flows": 1552,
+   "unlisted_attacker_false_alarms": 783,
+   "attacker_roc_auc": 0.7509551267060329
   },
   "random_forest": {
-   "false_alarms": 196,
-   "from_attacker_network": 196
+   "normal_machine_flows": 30185,
+   "normal_machine_false_alarms": 0,
+   "unlisted_attacker_flows": 1552,
+   "unlisted_attacker_false_alarms": 196,
+   "attacker_roc_auc": 0.9606160963108763
   }
  }
 }
