@@ -199,9 +199,10 @@ def label_flows(
     return Labelling(result, unmatched.reset_index(drop=True), counts)
 
 
-def load_flows(files: dict[int, Path]) -> pd.DataFrame:
+def load_flows(files: dict[int, Path], extra_columns: list[str] | None = None) -> pd.DataFrame:
     """Read the columns needed for labelling from the files given by current_flow_files."""
-    tables = [pq.read_table(path, columns=FLOW_COLUMNS).to_pandas() for path in files.values()]
+    columns = FLOW_COLUMNS + (extra_columns or [])
+    tables = [pq.read_table(path, columns=columns).to_pandas() for path in files.values()]
     # The order of the rows in a file can change from one extraction to another
     return pd.concat(tables, ignore_index=True).sort_values("flow_id", ignore_index=True)
 
