@@ -1,6 +1,7 @@
 """Check the independent packet counter on hand-made captures."""
 
 import struct
+from dataclasses import replace
 
 import pytest
 
@@ -107,6 +108,52 @@ def test_big_endian_capture_is_read(tmp_path):
     path = tmp_path / "big.pcap"
     path.write_bytes(header + struct.pack(">IIII", 1, 0, len(frame), len(frame)) + frame)
     assert summarize_capture(path).counts["ipv4"] == 1
+
+
+@pytest.mark.parametrize("writer", [write_classic_pcap, write_pcapng])
+def test_time_range_covers_all_packets_in_any_order(writer, tmp_path):
+    packets = [replace(KNOWN_PACKETS[0], timestamp=timestamp) for timestamp in (20.5, 10.25, 30.125)]
+    summary = summarize_capture(writer(tmp_path / "times.pcap", packets))
+    assert (summary.first_ms, summary.last_ms) == (10_250, 30_125)
+
+
+@pytest.mark.parametrize("writer", [write_classic_pcap, write_pcapng])
+def test_time_range_is_rounded_inwards(writer, tmp_path):
+    """The range must not include a millisecond that starts before the first packet or ends after the last."""
+    packets = [replace(KNOWN_PACKETS[0], timestamp=timestamp) for timestamp in (10.0005, 20.0005)]
+    summary = summarize_capture(writer(tmp_path / "times.pcap", packets))
+    assert (summary.first_ms, summary.last_ms) == (10_001, 20_000)
+
+
+@pytest.mark.parametrize(
+    ("nanoseconds", "expected"), [(250_000_000, (5250, 5250)), (250_000_001, (5251, 5250)), (999_999_999, (6000, 5999))]
+)
+def test_nanosecond_classic_capture_times(nanoseconds, expected, tmp_path):
+    frame = _sll_frame(KNOWN_PACKETS[0])
+    header = struct.pack("<IHHiIII", 0xA1B23C4D, 2, 4, 0, 0, SNAPLEN, LINKTYPE_LINUX_SLL)
+    path = tmp_path / "nano.pcap"
+    path.write_bytes(header + struct.pack("<IIII", 5, nanoseconds, len(frame), len(frame)) + frame)
+    summary = summarize_capture(path)
+    assert (summary.first_ms, summary.last_ms) == expected
+
+
+def test_pcapng_time_resolution_and_offset(tmp_path):
+    """Times in milliseconds, shifted by 100 seconds, as set by the interface options."""
+
+    def block(block_type, body):
+        body += bytes(-len(body) % 4)
+        length = struct.pack("<I", len(body) + 12)
+        return struct.pack("<I", block_type) + length + body + length
+
+    frame = _sll_frame(KNOWN_PACKETS[0])
+    options = struct.pack("<HHB3x", 9, 1, 3) + struct.pack("<HHq", 14, 8, 100) + struct.pack("<HH", 0, 0)
+    path = tmp_path / "options.pcapng"
+    path.write_bytes(
+        block(0x0A0D0D0A, struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1))
+        + block(1, struct.pack("<HHI", LINKTYPE_LINUX_SLL, 0, SNAPLEN) + options)
+        + block(6, struct.pack("<IIIII", 0, 0, 2500, len(frame), len(frame)) + frame)
+    )
+    assert summarize_capture(path).first_ms == 102_500
 
 
 @pytest.mark.parametrize(

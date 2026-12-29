@@ -271,6 +271,13 @@ def read_manifest(path: Path) -> dict | None:
         return None
 
 
+def packet_time_range(path: Path) -> tuple[int, int] | None:
+    """Give the time range of the packets, rounded inwards, of a file returned by current_flow_files."""
+    manifest = json.loads(pq.read_schema(path).metadata[MANIFEST_KEY])
+    first, last = manifest["first_packet_ms"], manifest["last_packet_ms"]
+    return None if first is None else (first, last)
+
+
 def is_current(manifest: dict | None, request: dict) -> bool:
     """Tell whether a cached manifest answers this exact request."""
     return manifest is not None and all(manifest.get(key) == value for key, value in request.items())
@@ -457,6 +464,9 @@ def build_manifest(request: dict, summary: CaptureSummary, dropped: int, flow_pa
             "unexplained": summary.expected_in_flows - flow_packets,
         },
         "incomplete_tail_bytes": dropped,
+        # Every packet counts, also those that make no flow: this is the time range really read, rounded inwards
+        "first_packet_ms": summary.first_ms,
+        "last_packet_ms": summary.last_ms,
         "row_count": rows,
     }
 
@@ -501,14 +511,21 @@ def extract_trace(archive: zipfile.ZipFile, trace: Trace, paths: CachePaths, req
             path.unlink(missing_ok=True)
 
 
-def copy_ground_truth(archive: zipfile.ZipFile, paths: CachePaths) -> None:
-    """Copy the content of TRAIN.gt into the cache; its archive path "../flows" is ignored."""
+def read_ground_truth(archive: zipfile.ZipFile) -> bytes:
+    """Read TRAIN.gt from the archive; its archive path "../flows" is ignored.
+
+    Reading it here makes zipfile verify the CRC of the stored content.
+    """
     members = [m for m in archive.infolist() if PurePosixPath(m.filename).name == GROUND_TRUTH_NAME]
     if len(members) != 1:
         raise ValueError(f"expected one {GROUND_TRUTH_NAME} in the archive, found {len(members)}")
+    return archive.read(members[0])
+
+
+def copy_ground_truth(archive: zipfile.ZipFile, paths: CachePaths) -> None:
+    """Copy the content of TRAIN.gt into the cache."""
+    content = read_ground_truth(archive)
     target = paths.root / GROUND_TRUTH_NAME
-    # Always read from the archive: this makes zipfile verify the CRC of the stored content
-    content = archive.read(members[0])
     if target.exists() and target.read_bytes() == content:
         return
     temporary = paths.temporary / GROUND_TRUTH_NAME
@@ -629,12 +646,12 @@ def _stop_cleanly_on_signals() -> None:
     signal.signal(signal.SIGTERM, stop)
 
 
-def _trace_numbers(text: str) -> list[int]:
+def trace_numbers(text: str) -> list[int]:
     """Read a list such as "1,6"."""
     return [int(part) for part in text.split(",")]
 
 
-def _positive_int(text: str) -> int:
+def positive_int(text: str) -> int:
     """Read a number greater than zero."""
     value = int(text)
     if value <= 0:
@@ -645,8 +662,8 @@ def _positive_int(text: str) -> int:
 def main(arguments: list[str] | None = None) -> None:
     """Command line entry point."""
     parser = argparse.ArgumentParser(prog="python -m flowclass.extract", description=__doc__.splitlines()[0])
-    parser.add_argument("--traces", type=_trace_numbers, help="trace numbers separated by commas (default: all)")
-    parser.add_argument("--max-mb", type=_positive_int, help="use only the first megabytes of each trace")
+    parser.add_argument("--traces", type=trace_numbers, help="trace numbers separated by commas (default: all)")
+    parser.add_argument("--max-mb", type=positive_int, help="use only the first megabytes of each trace")
     parser.add_argument("--force", action="store_true", help="rebuild even if the cached result is current")
     options = parser.parse_args(arguments)
     _stop_cleanly_on_signals()

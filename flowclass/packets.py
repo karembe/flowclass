@@ -1,4 +1,4 @@
-"""Count the packets of a capture by reading its headers, without NFStream.
+"""Count the packets of a capture and find their time range by reading its headers, without NFStream.
 
 This is an independent check of the flow extraction: every packet is put in one category
 from its own headers. The categories in FLOW_CATEGORIES are the ones NFStream puts in flows,
@@ -50,13 +50,21 @@ PCAPNG_SIMPLE_PACKET = 3
 PCAPNG_ENHANCED_PACKET = 6
 # Block type, block length and the length repeated at the end
 PCAPNG_MIN_BLOCK_SIZE = 12
+# Interface options: unit of the packet times, and seconds to add to them
+PCAPNG_OPTION_END = 0
+PCAPNG_OPTION_TIME_RESOLUTION = 9
+PCAPNG_OPTION_TIME_OFFSET = 14
 
 # Largest packet accepted by libpcap; a larger value means that the file is damaged
 MAX_CAPTURED_LENGTH = 262_144
 
-# One piece of a capture file: (end offset, frame offset, captured length).
+# The whole milliseconds around a packet time: (next one, previous one), equal if the time is whole
+Milliseconds = tuple[int, int]
+
+# One piece of a capture file: (end offset, frame offset, captured length, time in milliseconds).
 # The frame offset is None for file headers and blocks that hold no packet.
-Record = tuple[int, int | None, int]
+# The time is None when there is no packet or the block stores no time.
+Record = tuple[int, int | None, int, Milliseconds | None]
 
 
 class CaptureError(ValueError):
@@ -65,10 +73,16 @@ class CaptureError(ValueError):
 
 @dataclass(frozen=True)
 class CaptureSummary:
-    """Packets per category, and the offset where the last complete record ends."""
+    """Packets per category, where the last complete record ends, and the time range of the packets.
+
+    The range is rounded inwards: first_ms up and last_ms down. It never includes a moment that the
+    capture does not cover. It is empty (first_ms > last_ms) if no whole millisecond lies between the packets.
+    """
 
     counts: dict[str, int]
     complete_size: int
+    first_ms: int | None
+    last_ms: int | None
 
     @property
     def total(self) -> int:
@@ -93,24 +107,50 @@ def _check_captured_length(length: int, offset: int) -> None:
         raise CaptureError(f"damaged packet length {length} at byte {offset}")
 
 
+def _to_milliseconds(units: int, per_second: int) -> Milliseconds:
+    """Convert a time to milliseconds, rounded up and rounded down, with exact integer arithmetic."""
+    down, rest = divmod(units * 1000, per_second)
+    return down + (rest > 0), down
+
+
 def _classic_records(data, order: str) -> Iterator[Record]:
     """Read a classic pcap: one file header, then one small header before each packet."""
     size = len(data)
     if size < PCAP_HEADER_SIZE:
         return
     _check_link_type(struct.unpack_from(order + "I", data, 20)[0])
-    yield PCAP_HEADER_SIZE, None, 0
+    # The second magic number announces nanoseconds instead of microseconds
+    per_second = 1_000_000_000 if struct.unpack_from(order + "I", data)[0] == 0xA1B23C4D else 1_000_000
+    yield PCAP_HEADER_SIZE, None, 0, None
     offset = PCAP_HEADER_SIZE
-    # The captured length is the third field, after the seconds and the fraction of a second
-    read_length = struct.Struct(order + "8xI4x").unpack_from
+    # Seconds, fraction of a second, captured length, original length
+    read_header = struct.Struct(order + "III4x").unpack_from
     while offset + PCAP_RECORD_HEADER_SIZE <= size:
-        (captured,) = read_length(data, offset)
+        seconds, fraction, captured = read_header(data, offset)
         _check_captured_length(captured, offset)
         frame = offset + PCAP_RECORD_HEADER_SIZE
         offset = frame + captured
         if offset > size:
             return
-        yield offset, frame, captured
+        yield offset, frame, captured, _to_milliseconds(seconds * per_second + fraction, per_second)
+
+
+def _interface_clock(data, start: int, end: int, order: str) -> tuple[int, int]:
+    """Read the options of an interface: time units per second and offset in seconds."""
+    per_second, offset_seconds = 1_000_000, 0
+    while start + 4 <= end:
+        code, length = struct.unpack_from(order + "HH", data, start)
+        value = start + 4
+        if code == PCAPNG_OPTION_END or value + length > end:
+            break
+        if code == PCAPNG_OPTION_TIME_RESOLUTION and length == 1:
+            # The highest bit selects a power of 2 instead of a power of 10
+            per_second = (2 if data[value] & 0x80 else 10) ** (data[value] & 0x7F)
+        elif code == PCAPNG_OPTION_TIME_OFFSET and length == 8:
+            offset_seconds = struct.unpack_from(order + "q", data, value)[0]
+        # Each option is padded to a multiple of 4 bytes
+        start = value + length + (-length % 4)
+    return per_second, offset_seconds
 
 
 def _pcapng_records(data) -> Iterator[Record]:
@@ -119,6 +159,7 @@ def _pcapng_records(data) -> Iterator[Record]:
     offset = 0
     order = "<"
     snap_lengths: list[int] = []
+    clocks: list[tuple[int, int]] = []
     while offset + PCAPNG_MIN_BLOCK_SIZE <= size:
         is_section = data[offset : offset + 4] == PCAPNG_MAGIC
         if is_section:
@@ -126,7 +167,7 @@ def _pcapng_records(data) -> Iterator[Record]:
             order = PCAPNG_BYTE_ORDERS.get(data[offset + 8 : offset + 12])
             if order is None:
                 raise CaptureError(f"unknown pcapng byte order at byte {offset}")
-            snap_lengths = []
+            snap_lengths, clocks = [], []
         block_type, length = struct.unpack_from(order + "II", data, offset)
         if length < PCAPNG_MIN_BLOCK_SIZE or length % 4:
             raise CaptureError(f"damaged block length {length} at byte {offset}")
@@ -136,7 +177,7 @@ def _pcapng_records(data) -> Iterator[Record]:
         if struct.unpack_from(order + "I", data, end - 4)[0] != length:
             raise CaptureError(f"the two lengths of the block at byte {offset} differ")
 
-        frame, captured = None, 0
+        frame, captured, time_ms = None, 0, None
         if is_section:
             pass
         elif block_type == PCAPNG_INTERFACE:
@@ -144,8 +185,13 @@ def _pcapng_records(data) -> Iterator[Record]:
             _check_link_type(link_type)
             # Zero means "no limit"
             snap_lengths.append(snap_length or MAX_CAPTURED_LENGTH)
+            clocks.append(_interface_clock(data, offset + 16, end - 4, order))
         elif block_type == PCAPNG_ENHANCED_PACKET:
-            captured = struct.unpack_from(order + "I", data, offset + 20)[0]
+            interface, high, low, captured = struct.unpack_from(order + "IIII", data, offset + 8)
+            if interface >= len(clocks):
+                raise CaptureError(f"packet of an unknown interface at byte {offset}")
+            per_second, offset_seconds = clocks[interface]
+            time_ms = _to_milliseconds((high << 32 | low) + offset_seconds * per_second, per_second)
             frame = offset + 28
         elif block_type == PCAPNG_SIMPLE_PACKET:
             if not snap_lengths:
@@ -157,7 +203,7 @@ def _pcapng_records(data) -> Iterator[Record]:
             _check_captured_length(captured, offset)
             if frame + captured > end - 4:
                 raise CaptureError(f"packet larger than its block at byte {offset}")
-        yield end, frame, captured
+        yield end, frame, captured, time_ms
         offset = end
 
 
@@ -255,16 +301,21 @@ def classify_frame(data, start: int, length: int) -> str:
 
 
 def summarize_capture(path: Path) -> CaptureSummary:
-    """Classify every complete packet and find where the last complete record ends."""
+    """Classify every complete packet, note their time range and find where the last record ends."""
     if path.stat().st_size == 0:
         raise CaptureError(f"{path.name} is empty")
     counts = Counter(dict.fromkeys(CATEGORIES, 0))
     complete_size = 0
+    first_ms = last_ms = None
     # mmap reads the file on demand, so a 1 GB capture is never copied into memory
     with open(path, "rb") as handle, mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as data:
-        for complete_size, frame, captured in iter_records(data):
+        for complete_size, frame, captured, time_ms in iter_records(data):
             if frame is not None:
                 counts[classify_frame(data, frame, captured)] += 1
+            if time_ms is not None:
+                rounded_up, rounded_down = time_ms
+                first_ms = rounded_up if first_ms is None else min(first_ms, rounded_up)
+                last_ms = rounded_down if last_ms is None else max(last_ms, rounded_down)
     if complete_size == 0:
         raise CaptureError(f"{path.name} stops inside its file header")
-    return CaptureSummary(dict(counts), complete_size)
+    return CaptureSummary(dict(counts), complete_size, first_ms, last_ms)

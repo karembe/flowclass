@@ -36,5 +36,5 @@ NFSTREAM_WORKERS = 3
 # Flows kept in memory before they are written to disk
 FLOW_BATCH_ROWS = 20_000
 
-# Increase this number whenever the columns or their meaning change: old caches are rebuilt
-FLOW_SCHEMA_VERSION = 2
+# Increase this number whenever the columns, the manifest or their meaning change: old caches are rebuilt
+FLOW_SCHEMA_VERSION = 4
