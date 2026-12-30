@@ -1,9 +1,4 @@
-"""Label the extracted flows with the attacks listed in TRAIN.gt.
-
-A ground truth row can label a flow when both have the same 5-tuple (addresses, ports, protocol),
-in either direction, and their time intervals meet. Label 1 means attack. Label 0 means "not listed":
-TRAIN.gt only lists attacks, so these flows are unverified negatives, not proven normal traffic.
-"""
+"""We label the flows with the attacks of TRAIN.gt."""
 
 import argparse
 import io
@@ -18,7 +13,7 @@ import pyarrow.parquet as pq
 
 from flowclass import config, extract
 
-# Ground truth times are rounded to the second, so a row may miss its flow by up to this much
+# Times in TRAIN.gt are in seconds, so we accept 1 second of difference
 TOLERANCE_MS = 1000
 
 FIVE_TUPLE = ["src_ip", "src_port", "dst_ip", "dst_port", "protocol"]
@@ -26,32 +21,21 @@ ROW_TIMES = ["first_timestamp_ms", "last_timestamp_ms"]
 ROW_COLUMNS = ROW_TIMES + FIVE_TUPLE
 FLOW_TIMES = ["bidirectional_first_seen_ms", "bidirectional_last_seen_ms"]
 FLOW_COLUMNS = ["flow_id", "trace"] + FIVE_TUPLE + FLOW_TIMES
-# Both directions of a conversation get the same key
+# Same key for both directions
 JOIN_KEY = ["protocol", "low_end", "high_end"]
 
-# Possible values of the "match" column
 EXACT = "exact"
 TOLERANCE = "tolerance"
 AMBIGUOUS = "ambiguous"
 UNLABELLED = "unlabelled"
 
-# Possible values of the "unlabelled_attacker" column, besides the empty text
 BEFORE_LAST_TIME = "before_last_time"
 AFTER_LAST_TIME = "after_last_time"
 
 
 @dataclass(frozen=True)
 class Labelling:
-    """Result of the labelling.
-
-    flows has one line per input flow, with the same index: "flow_id" (if given), "label" (0 or 1),
-    "match", "refused_neighbour" (only the tolerance reached it, and its row overlaps another flow) and
-    "unlabelled_attacker" (before or after the last ground truth time, empty for the other flows).
-    unmatched_rows holds all the ground truth rows that reach no flow; "inside_coverage" tells
-    whether each one counts in the match rate.
-    In counts, rows_matched and rows_counted are the numerator and denominator of the rate.
-    rows_unmatched counts all unmatched rows, including those outside the sample.
-    """
+    """Result of the labelling."""
 
     flows: pd.DataFrame
     unmatched_rows: pd.DataFrame
@@ -59,7 +43,7 @@ class Labelling:
 
 
 def parse_ground_truth(content: bytes) -> pd.DataFrame:
-    """Read the CSV content of TRAIN.gt and check that no needed value is missing."""
+    """Read TRAIN.gt."""
     rows = pd.read_csv(io.BytesIO(content))
     missing = set(ROW_COLUMNS) - set(rows.columns)
     if missing:
@@ -70,7 +54,7 @@ def parse_ground_truth(content: bytes) -> pd.DataFrame:
 
 
 def join_keys(table: pd.DataFrame) -> pd.DataFrame:
-    """Write the two ends of each conversation as "address:port", in a fixed order."""
+    """Same key for both directions of a conversation."""
     source = (table["src_ip"].astype(str) + ":" + table["src_port"].astype(str)).to_numpy(dtype=object)
     destination = (table["dst_ip"].astype(str) + ":" + table["dst_port"].astype(str)).to_numpy(dtype=object)
     forward = source <= destination
@@ -84,11 +68,7 @@ def join_keys(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def _candidate_pairs(flows: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
-    """List the (flow, row) pairs with the same 5-tuple that are at most the tolerance apart.
-
-    The merge is a hash join: only flows and rows that share a key are ever put side by side.
-    Flows and rows are given by their position.
-    """
+    """Find the flows and attacks with the same key and close times."""
     flow_side = join_keys(flows)
     flow_side["flow"] = np.arange(len(flows))
     flow_side["flow_first"] = flows[FLOW_TIMES[0]].to_numpy(dtype=np.int64)
@@ -98,17 +78,16 @@ def _candidate_pairs(flows: pd.DataFrame, rows: pd.DataFrame) -> pd.DataFrame:
     row_side["row_first"] = rows[ROW_TIMES[0]].to_numpy(dtype=np.int64)
     row_side["row_last"] = rows[ROW_TIMES[1]].to_numpy(dtype=np.int64)
     pairs = flow_side.merge(row_side, on=JOIN_KEY)
-    # Time between the two intervals; zero or less means that they overlap
+    # Zero or less means that they overlap
     gap = np.maximum(pairs["row_first"] - pairs["flow_last"], pairs["flow_first"] - pairs["row_last"])
     pairs["exact"] = gap <= 0
     return pairs.loc[gap <= TOLERANCE_MS, ["flow", "row", "exact"]]
 
 
 def _rows_inside(rows: pd.DataFrame, coverage: list[tuple[int, int]] | None) -> np.ndarray:
-    """Count a row only if the sample covers its whole interval without a gap."""
     if coverage is None:
         return np.ones(len(rows), dtype=bool)
-    # Two captures can overlap. A row crossing their boundary is still fully covered.
+    # We join the captures that touch each other
     ranges = []
     for start, end in sorted(coverage):
         if start > end:
@@ -125,7 +104,7 @@ def _rows_inside(rows: pd.DataFrame, coverage: list[tuple[int, int]] | None) -> 
 
 
 def _attacker_flows(flows: pd.DataFrame) -> np.ndarray:
-    """Tell which flows have one end in the attacker network."""
+    """Flows with one side in the attacker network."""
     network = ipaddress.ip_network(config.ATTACKER_NETWORK)
     addresses = pd.unique(pd.concat([flows["src_ip"], flows["dst_ip"]], ignore_index=True))
     attackers = [address for address in addresses if ipaddress.ip_address(address) in network]
@@ -135,15 +114,11 @@ def _attacker_flows(flows: pd.DataFrame) -> np.ndarray:
 def label_flows(
     flows: pd.DataFrame, ground_truth: pd.DataFrame, coverage: list[tuple[int, int]] | None = None
 ) -> Labelling:
-    """Label all flows in one call, so that a row split over two traces is seen as a whole.
-
-    coverage lists the (start, end) times of partial data, such as samples: only the rows fully
-    inside the covered time ranges are counted in the match rate. It does not change any label.
-    """
+    """Label all the flows, 1 for attack and 0 for the rest."""
     rows = ground_truth.drop_duplicates().reset_index(drop=True)
 
     near = _candidate_pairs(flows, rows)
-    # The tolerance only serves rows that overlap no flow: the others must not spill on neighbours
+    # We use the tolerance only when nothing overlaps
     has_exact = near["row"].isin(near.loc[near["exact"], "row"])
     kept = near[near["exact"] | ~has_exact]
 
@@ -153,13 +128,12 @@ def label_flows(
     match = np.full(len(flows), UNLABELLED, dtype=object)
     match[kept["flow"]] = TOLERANCE
     match[kept.loc[kept["exact"], "flow"]] = EXACT
-    # Written last: a flow of a row that reaches several flows stays ambiguous
+    # One attack can match several flows
     match[kept.loc[reached > 1, "flow"]] = AMBIGUOUS
 
     matched_rows = np.zeros(len(rows), dtype=bool)
     matched_rows[kept["row"]] = True
     inside = _rows_inside(rows, coverage)
-    # A neighbour can still be labelled by another row. Only flag flows left negative.
     refused = np.zeros(len(flows), dtype=bool)
     refused[near["flow"]] = True
     refused &= ~labelled
@@ -200,34 +174,31 @@ def label_flows(
 
 
 def load_flows(files: dict[int, Path], extra_columns: list[str] | None = None) -> pd.DataFrame:
-    """Read the columns needed for labelling from the files given by current_flow_files."""
+    """Load the columns we need."""
     columns = FLOW_COLUMNS + (extra_columns or [])
     tables = [pq.read_table(path, columns=columns).to_pandas() for path in files.values()]
-    # The order of the rows in a file can change from one extraction to another
+    # We sort to always have the same order
     return pd.concat(tables, ignore_index=True).sort_values("flow_id", ignore_index=True)
 
 
 def time_ranges(files: dict[int, Path]) -> list[tuple[int, int]]:
-    """Give the time range of the packets read from each capture."""
     ranges = (extract.packet_time_range(path) for path in files.values())
     return [time_range for time_range in ranges if time_range is not None]
 
 
 def run(archive_path: Path, cache_root: Path, numbers: list[int] | None = None, max_mb: int | None = None) -> Labelling:
-    """Label the cached flows of the requested traces, or of all of them."""
+    """Label the flows we extracted."""
     files = extract.current_flow_files(archive_path, cache_root, max_mb, numbers)
     if not files:
         raise ValueError("no trace to label: the requested traces are duplicates of others")
     with zipfile.ZipFile(archive_path) as archive:
         ground_truth = parse_ground_truth(extract.read_ground_truth(archive))
     flows = load_flows(files)
-    # With samples or a selection of traces, most rows point to data that was not read
     partial = max_mb is not None or numbers is not None
     return label_flows(flows, ground_truth, time_ranges(files) if partial else None)
 
 
 def main(arguments: list[str] | None = None) -> None:
-    """Command line entry point: print the figures of the labelling."""
     parser = argparse.ArgumentParser(prog="python -m flowclass.label", description=__doc__.splitlines()[0])
     parser.add_argument("--traces", type=extract.trace_numbers, help="trace numbers separated by commas (default: all)")
     parser.add_argument("--max-mb", type=extract.positive_int, help="use the samples of this size")

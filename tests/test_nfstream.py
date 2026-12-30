@@ -1,4 +1,4 @@
-"""Run real NFStream on the known captures and check the exact flows it returns."""
+"""We check NFStream on our small captures."""
 
 import pytest
 from nfstream import NFStreamer
@@ -8,7 +8,6 @@ from tests.pcap_writer import EXPECTED_FLOW_COUNT, EXPECTED_PACKET_COUNT
 
 
 def _extract(path):
-    """Extract flows with the project configuration (idle 60 s, active 120 s, statistics on)."""
     streamer = NFStreamer(
         source=str(path),
         idle_timeout=config.IDLE_TIMEOUT,
@@ -20,7 +19,6 @@ def _extract(path):
 
 @pytest.mark.parametrize("capture_name", ["classic_capture", "pcapng_capture"])
 def test_nfstream_returns_expected_flows(capture_name, request):
-    """Both formats give the two known flows with the exact packet total."""
     frame = _extract(request.getfixturevalue(capture_name))
     assert len(frame) == EXPECTED_FLOW_COUNT
     assert int(frame["bidirectional_packets"].sum()) == EXPECTED_PACKET_COUNT

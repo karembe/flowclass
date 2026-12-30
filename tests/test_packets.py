@@ -1,4 +1,4 @@
-"""Check the independent packet counter on hand-made captures."""
+"""Tests of the packet counter."""
 
 import struct
 from dataclasses import replace
@@ -20,12 +20,10 @@ WRITERS = [write_classic_pcap, write_pcapng]
 
 
 def sll(ether_type: int, payload: bytes) -> bytes:
-    """Linux cooked frame with a free protocol number and payload."""
     return struct.pack("!HHH8sH", 0, 1, 6, b"\x00" * 8, ether_type) + payload
 
 
 def ipv4(fragment: int = 0, protocol: int = 17, payload: bytes = b"\x00" * 16, first_byte: int = 0x45) -> bytes:
-    """IPv4 packet with a free fragment field."""
     header = struct.pack(
         "!BBHHHBBH4s4s", first_byte, 0, 20 + len(payload), 1, fragment, 64, protocol, 0, b"\x0a\0\0\1", b"\x0a\0\0\2"
     )
@@ -33,12 +31,10 @@ def ipv4(fragment: int = 0, protocol: int = 17, payload: bytes = b"\x00" * 16, f
 
 
 def ipv6(next_header: int = 17, payload: bytes = b"\x00" * 16) -> bytes:
-    """IPv6 packet with a free next header."""
     return struct.pack("!IHBB", 6 << 28, len(payload), next_header, 64) + b"\x01" * 16 + b"\x02" * 16 + payload
 
 
 def ipv6_fragment(offset: int) -> bytes:
-    """IPv6 packet with a fragment header; the offset is in units of 8 bytes."""
     return ipv6(44, struct.pack("!BBHI", 17, 0, (offset << 3) | 1, 7) + b"\x00" * 16)
 
 
@@ -62,7 +58,6 @@ FRAMES = {
 
 
 def write_frames(path, frames):
-    """Write raw frames to a classic pcap."""
     content = struct.pack("<IHHiIII", PCAP_MAGIC, 2, 4, 0, 0, SNAPLEN, LINKTYPE_LINUX_SLL)
     for frame in frames:
         content += struct.pack("<IIII", 1, 0, len(frame), len(frame)) + frame
@@ -72,13 +67,11 @@ def write_frames(path, frames):
 
 @pytest.mark.parametrize("category", CATEGORIES)
 def test_each_frame_gets_its_category(category):
-    """Every hand-made frame is recognised from its headers."""
     for frame in FRAMES[category]:
         assert classify_frame(frame, 0, len(frame)) == category
 
 
 def test_mixed_capture_has_exact_counts(tmp_path):
-    """A capture mixing IP, ARP, fragments and damaged packets gives the exact counts."""
     frames = [frame for group in FRAMES.values() for frame in group]
     summary = summarize_capture(write_frames(tmp_path / "mixed.pcap", frames))
     assert summary.counts == {category: len(group) for category, group in FRAMES.items()}
@@ -88,7 +81,6 @@ def test_mixed_capture_has_exact_counts(tmp_path):
 
 @pytest.mark.parametrize("write", WRITERS)
 def test_cut_keeps_exactly_the_complete_packets(write, tmp_path):
-    """Whatever the byte where the file is cut, only the packets complete before it are counted."""
     ends = [
         write(tmp_path / "part", KNOWN_PACKETS[:count]).stat().st_size for count in range(len(KNOWN_PACKETS) + 1)
     ]
@@ -102,7 +94,6 @@ def test_cut_keeps_exactly_the_complete_packets(write, tmp_path):
 
 
 def test_big_endian_capture_is_read(tmp_path):
-    """The magic number also gives the byte order."""
     frame = _sll_frame(KNOWN_PACKETS[0])
     header = struct.pack(">IHHiIII", PCAP_MAGIC, 2, 4, 0, 0, SNAPLEN, LINKTYPE_LINUX_SLL)
     path = tmp_path / "big.pcap"
@@ -119,7 +110,6 @@ def test_time_range_covers_all_packets_in_any_order(writer, tmp_path):
 
 @pytest.mark.parametrize("writer", [write_classic_pcap, write_pcapng])
 def test_time_range_is_rounded_inwards(writer, tmp_path):
-    """The range must not include a millisecond that starts before the first packet or ends after the last."""
     packets = [replace(KNOWN_PACKETS[0], timestamp=timestamp) for timestamp in (10.0005, 20.0005)]
     summary = summarize_capture(writer(tmp_path / "times.pcap", packets))
     assert (summary.first_ms, summary.last_ms) == (10_001, 20_000)
@@ -138,8 +128,6 @@ def test_nanosecond_classic_capture_times(nanoseconds, expected, tmp_path):
 
 
 def test_pcapng_time_resolution_and_offset(tmp_path):
-    """Times in milliseconds, shifted by 100 seconds, as set by the interface options."""
-
     def block(block_type, body):
         body += bytes(-len(body) % 4)
         length = struct.pack("<I", len(body) + 12)
@@ -168,7 +156,6 @@ def test_pcapng_time_resolution_and_offset(tmp_path):
     ids=["empty", "unknown magic", "cut header", "other link type", "damaged length"],
 )
 def test_unusable_capture_is_refused(content, tmp_path):
-    """A damaged or unsupported file gives a clear error, never a wrong count."""
     path = tmp_path / "bad.pcap"
     path.write_bytes(content)
     with pytest.raises(CaptureError):

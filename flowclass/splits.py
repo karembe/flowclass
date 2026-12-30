@@ -1,4 +1,4 @@
-"""Assign whole connections once, then reuse their partitions in every experiment."""
+"""We split the data in 80% training and 20% test, then in five folds."""
 
 from dataclasses import dataclass
 from itertools import product
@@ -20,7 +20,7 @@ METRICS = (
 
 @dataclass
 class Split:
-    """Fold zero is the held-out test set. Folds one through five partition development data."""
+    """The split of the flows, fold 0 is the test set."""
 
     rows: pd.DataFrame
     ratios: pd.DataFrame
@@ -30,7 +30,7 @@ class Split:
     def partition(
         self, application: str = dataset.POOLED, scope: str = dataset.FULL, fold: int = HOLDOUT
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Return training and evaluation flow IDs, including OTHER for the pooled model."""
+        """Return the training ids and the evaluation ids."""
         if (application, scope, fold) not in self.eligibility.index:
             raise ValueError("unknown application, scope or fold")
         selected = self.rows
@@ -44,9 +44,8 @@ class Split:
 
 
 def _quotas(need: np.ndarray, minimum: np.ndarray, count: int, rng: np.random.Generator) -> np.ndarray:
-    """Allocate indivisible single flows, compensating for any oversized groups already placed."""
-    # First reserve enough seats to cover missing parts. If a part is already over
-    # target, share its excess among the remaining parts before rounding.
+    """Choose how many flows go in each part."""
+    # We fill the empty parts first
     residual = need - minimum
     left = count - minimum.sum()
     if not left:
@@ -67,13 +66,12 @@ def _quotas(need: np.ndarray, minimum: np.ndarray, count: int, rng: np.random.Ge
 def _place(
     groups: np.ndarray, strata: np.ndarray, shares: tuple[float, ...], rng: np.random.Generator
 ) -> np.ndarray:
-    """Place multi-flow groups by their sparse stratum counts, then deal singles in batches."""
+    """Put each connection in one part only."""
     parts = len(shares)
     size = np.bincount(groups)
     single = size[groups] == 1
     large = np.flatnonzero(size > 1)
-    # Each distinct (group, stratum) gets its own true multiplicity, including
-    # applications and labels that occur only after the first flow of a group.
+    # We count the flows of each type in each connection
     pairs, weights = np.unique(groups[~single] * N_STRATA + strata[~single], return_counts=True)
     group, key = np.divmod(pairs, N_STRATA)
     offsets = np.searchsorted(group, large)
@@ -93,11 +91,10 @@ def _place(
             counts = weights[segment]
             missing = ~occupied[keys]
             if parts == 2 and rarity[i] == 1:
-                # A lone supporting group must stay in training, even if shared.
+                # If there is only one connection, we keep it for training
                 part = 0
             else:
-                # Do not waste the last chance to cover a part. In CV, spread
-                # sparse groups across as many distinct folds as possible.
+                # We try to put attacks in every part
                 urgent = remaining[keys] <= missing.sum(axis=1)
                 coverage = missing[urgent].sum(axis=0)
                 score = counts @ need[keys]
@@ -108,7 +105,7 @@ def _place(
             remaining[keys] -= 1
             need[keys, part] -= counts
 
-    # Canonical group order before shuffling makes the seed independent of input order.
+    # We sort first, so the file order changes nothing
     singles = np.flatnonzero(size == 1)
     single_key = np.empty(len(size), dtype=np.int8)
     single_key[groups[single]] = strata[single]
@@ -123,7 +120,6 @@ def _place(
         elif count >= missing.sum():
             minimum = missing.astype(int)
         else:
-            # Fewer groups than empty folds: use a different empty fold for each.
             minimum = np.zeros(parts, dtype=int)
             minimum[rng.choice(np.flatnonzero(missing), count, replace=False)] = 1
         quotas = _quotas(need[key], minimum, count, rng)
@@ -133,7 +129,7 @@ def _place(
 
 
 def _undefined(train_both: bool, benign: int, attacks: int) -> dict[str, str]:
-    """Report what is known before fitting. Precision also depends on the predictions."""
+    """Measures that we can't compute."""
     if not train_both or benign + attacks == 0:
         reason = "training lacks a class" if not train_both else "empty evaluation"
         return dict.fromkeys(METRICS, reason)
@@ -148,7 +144,7 @@ def _undefined(train_both: bool, benign: int, attacks: int) -> dict[str, str]:
 
 
 def _eligibility(counts: np.ndarray) -> pd.DataFrame:
-    """Combine the actual partition counts, never extrapolate from global prevalence."""
+    """Check which folds have both classes."""
     cells = counts.reshape(len(dataset.APPLICATIONS), len(dataset.SCOPES), 2, N_PARTITIONS)
     records = []
     for i, application in enumerate((*dataset.APPLICATIONS, dataset.POOLED)):
@@ -160,13 +156,9 @@ def _eligibility(counts: np.ndarray) -> pd.DataFrame:
             training[:, HOLDOUT] = development
             both = (training > 0).all(axis=0)
             trainable = tuple(f for f in FOLDS if both[f])
-            # Empty validation folds need no predictions. Every other development
-            # flow must receive a score from a model that never saw its group.
             complete = all(both[f] or not by_class[:, f].any() for f in FOLDS) and bool(development.sum())
             for f in (HOLDOUT, *FOLDS):
                 benign, attacks = by_class[:, f]
-                # Even on a one-class evaluation, false alarms can make the
-                # denominators of precision and F1 nonzero. Check after prediction.
                 conditional = {}
                 if both[f] and benign + attacks:
                     conditional["precision"] = "undefined if no predicted attacks"
@@ -194,16 +186,14 @@ def _eligibility(counts: np.ndarray) -> pd.DataFrame:
 def _audit(
     groups: np.ndarray, strata: np.ndarray, fold: np.ndarray
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Return flow and distinct-group fractions, plus explicit gaps in stratum coverage."""
+    """Count what is in each part."""
     def counts(rows):
-        # The 32 strata fit in int8 but the 192 stratum/partition cells do not.
         cell = strata[rows].astype(np.int16) * N_PARTITIONS + fold[rows]
         return np.bincount(cell, minlength=N_STRATA * N_PARTITIONS).reshape(N_STRATA, N_PARTITIONS)
 
     flows = counts(slice(None))
     _, unique = np.unique(groups * N_STRATA + strata, return_index=True)
     connections = counts(unique)
-    # A mixed connection counts once per represented stratum but only once overall.
     total_flows = np.bincount(fold, minlength=N_PARTITIONS)
     first = np.unique(groups, return_index=True)[1]
     total_groups = np.bincount(fold[first], minlength=N_PARTITIONS)
@@ -230,21 +220,20 @@ def _audit(
 
 
 def _stratum_codes(data: pd.DataFrame) -> np.ndarray:
-    """Number the (application, scope, label) combination of each flow, as in STRATA."""
+    """One number for each application, period and label."""
     apps = pd.Categorical(data.application, categories=dataset.APPLICATIONS).codes
     scopes = pd.Categorical(data.scope, categories=dataset.SCOPES).codes
     return (apps * 2 + scopes) * 2 + data.label.to_numpy(dtype=np.int8)
 
 
 def split_from_rows(rows: pd.DataFrame) -> Split:
-    """Complete a table of already assigned folds, new or read from disk, with its audit."""
     rows = rows.sort_values("flow_id", ignore_index=True)
     groups, _ = pd.factorize(rows.group_id)
     return Split(rows, *_audit(groups, _stratum_codes(rows), rows.fold.to_numpy()))
 
 
 def make_split(data: pd.DataFrame, seed: int = config.RANDOM_SEED) -> Split:
-    """Build the global 80/20 holdout, then stratify only its training groups into five folds."""
+    """Create the 80/20 split and the five folds."""
     dataset.check_applications(data.application)
     if data.flow_id.isna().any() or not data.flow_id.is_unique or data.group_id.isna().any():
         raise ValueError("expected unique flow IDs and non-missing connection groups")

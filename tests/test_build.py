@@ -1,4 +1,4 @@
-"""Check the build on small synthetic archives with the real NFStream, then on the real cached data."""
+"""Tests of the full build."""
 
 import json
 import os
@@ -22,7 +22,7 @@ SERVICES = ((80, "tcp"), (22, "tcp"), (53, "udp"))
 
 
 def make_packets(start: float, first_port: int) -> list[Packet]:
-    """Sixty short flows of three packets: HTTP, SSH and DNS in turn, one in four from the attacker."""
+    """Sixty small flows, one in four from the attacker."""
     packets = []
     for index in range(60):
         port, protocol = SERVICES[index % 3]
@@ -34,7 +34,7 @@ def make_packets(start: float, first_port: int) -> list[Packet]:
 
 
 def truth_row(packets: list[Packet], index: int, shift: int = 0) -> str:
-    """Ground truth line of one flow, possibly moved in time by a number of seconds."""
+    """One attack line for TRAIN.gt."""
     packet = packets[3 * index]
     first = int(packet.timestamp + shift) * 1000
     protocol = {"tcp": 6, "udp": 17}[packet.proto]
@@ -43,7 +43,7 @@ def truth_row(packets: list[Packet], index: int, shift: int = 0) -> str:
 
 @pytest.fixture(scope="module")
 def archive(tmp_path_factory) -> Path:
-    """Traces 1 and 2, and trace 3 identical to trace 2. Two ground truth rows match nothing."""
+    """Trace 3 is a copy of trace 2."""
     folder = tmp_path_factory.mktemp("archive")
     one, two = make_packets(1000, 20_000), make_packets(2000, 30_000)
     rows = [truth_row(packets, index) for packets in (one, two) for index in range(0, 40, 4)]
@@ -59,7 +59,7 @@ def archive(tmp_path_factory) -> Path:
 
 @pytest.fixture(scope="module")
 def built(archive, tmp_path_factory) -> tuple[Path, Path]:
-    """Cache folder and audit of a full build. Read only: see the copy fixture."""
+    """We build once for all the tests."""
     folder = tmp_path_factory.mktemp("built")
     build.run(archive, folder / "cache", folder / "results" / "dataset_audit.json")
     return folder / "cache", folder / "results" / "dataset_audit.json"
@@ -67,13 +67,12 @@ def built(archive, tmp_path_factory) -> tuple[Path, Path]:
 
 @pytest.fixture
 def copy(built, tmp_path) -> tuple[Path, Path]:
-    """Private copy of the full build, that a test may damage."""
+    """A copy that a test can damage."""
     shutil.copytree(built[0].parent, tmp_path / "copy")
     return tmp_path / "copy" / "cache", tmp_path / "copy" / "results" / "dataset_audit.json"
 
 
 def snapshot(folder: Path) -> dict[str, tuple[int, bytes]]:
-    """Time and content of every file, except the lock and the samples."""
     return {
         str(path.relative_to(folder)): (path.stat().st_mtime_ns, path.read_bytes())
         for path in folder.rglob("*")
@@ -82,7 +81,7 @@ def snapshot(folder: Path) -> dict[str, tuple[int, bytes]]:
 
 
 def check_tables(cache: Path, audit: dict) -> None:
-    """Every guarantee of a finished full build. Used on synthetic and on real data."""
+    """Check everything in a finished build."""
     manifests = [extract.read_sealed_manifest(cache / f"{name}.parquet") for name in build.TABLES]
     assert {manifest["build_id"] for manifest in manifests} == {audit["build_id"]}
 
@@ -95,7 +94,6 @@ def check_tables(cache: Path, audit: dict) -> None:
     fans = pd.read_parquet(cache / "fan_views.parquet")
     totals, truth, cutoff = audit["totals"], audit["ground_truth"], audit["cutoff"]
 
-    # Totals, trace by trace and overall
     assert len(flows) == len(rows) == len(fans) == totals["flows"]
     per_trace = {record["trace"]: record for record in audit["per_trace"]}
     assert len(per_trace) == audit["traces"]["processed"]
@@ -124,7 +122,7 @@ def check_tables(cache: Path, audit: dict) -> None:
     assert cutoff["covered_flows"] == (start <= limit).sum()
     assert cutoff["flows_across_the_cutoff"] == ((start <= limit) & (end > limit)).sum()
 
-    # The same unique ids everywhere, and no connection on two sides
+    # A connection is never on both sides
     assert flows["flow_id"].is_unique
     for table in (rows, fans):
         np.testing.assert_array_equal(table["flow_id"], flows["flow_id"])
@@ -133,7 +131,6 @@ def check_tables(cache: Path, audit: dict) -> None:
     assert rows.groupby("group_id")["fold"].nunique().max() == 1
     assert set(rows["fold"]) == {0, 1, 2, 3, 4, 5}
 
-    # The audit of the parts, and the pooled model as the union of all the applications
     split = splits.split_from_rows(rows)
     applications = audit["applications"]
     assert set(applications) == {*dataset.APPLICATIONS, dataset.POOLED}
@@ -162,7 +159,7 @@ def check_tables(cache: Path, audit: dict) -> None:
     assert whole["attacks"] + whole["benign"] == totals["flows"]
     assert whole["groups"] == rows["group_id"].nunique()
 
-    # Outer test rows have no fan value in the fold views
+    # Test flows have no fan value in the folds
     test_rows = rows["fold"] == splits.HOLDOUT
     for view in fan.VIEWS:
         missing = fans.filter(regex=f"^view_{view}_").isna()
@@ -180,11 +177,10 @@ def test_full_build_is_consistent_and_complete(built):
     truth = audit["ground_truth"]
     assert (truth["rows_counted"], truth["rows_matched"], truth["attack_flows"]) == (22, 20, 20)
     assert truth["unmatched_reasons"]["inside_packet_times"] == {build.OTHER_TIME: 1, build.NEVER_SEEN: 1}
-    # Fifteen attacker flows per trace, ten of them listed
+    # Fifteen attacker flows per trace, ten are listed
     sides = (label.BEFORE_LAST_TIME, label.AFTER_LAST_TIME)
     unlabelled = [truth[f"unlabelled_attacker_flows_{side}"] for side in sides]
     assert unlabelled == [5, 5]
-    # The last annotation ends 37 seconds after the start of trace 2: flows 0 to 37 begin before
     assert audit["cutoff"]["later_flows"] == 22
     assert audit["resources"]["traces_extracted"] == 2
     assert list((cache / "tmp").iterdir()) == []
@@ -225,7 +221,7 @@ def test_sample_build_leaves_the_full_results_unchanged(archive, copy):
     assert json.loads((folder / audit_path.name).read_text())["build_id"] == sample["build_id"]
     assert sample["build_id"] != json.loads(audit_path.read_text())["build_id"]
     check_tables(folder, sample)
-    # Only the rows inside the sample count: the rows of trace 2 were not read
+    # We count only the attacks inside the sample
     assert sample["ground_truth"]["rows_counted"] == 12
     assert len(build.open_build(archive, cache, [1], SAMPLE_MB).split.rows) == 60
     with pytest.raises(BuildError, match="other data or settings"):
@@ -244,7 +240,7 @@ def test_a_selection_of_whole_traces_is_refused(archive, tmp_path):
 def test_mixed_builds_are_refused(archive, copy, monkeypatch, name):
     cache, audit_path = copy
     old = (cache / f"{name}.parquet").read_bytes()
-    # Same inputs, other content: only the build id can reveal the mix
+    # Same inputs but different content
     original = splits.make_split
     monkeypatch.setattr(splits, "make_split", lambda data: original(data, seed=7))
     build.run(archive, cache, audit_path)
@@ -330,7 +326,7 @@ def test_table_digest_sees_values_names_and_order():
 
 @pytest.fixture(scope="module")
 def real_audit() -> dict:
-    """Committed audit. Without the private cache the test is skipped, unless the data is required."""
+    """We skip this when the dataset is absent."""
     if not config.DATASET_AUDIT.exists():
         pytest.skip("results/dataset_audit.json does not exist yet: run python -m flowclass.build")
     required = os.environ.get("FLOWCLASS_REQUIRE_DATA") == "1"

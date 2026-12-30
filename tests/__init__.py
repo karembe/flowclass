@@ -1,1 +1,1 @@
-"""Tests for the flowclass package and the test capture helper."""
+"""Tests of the project."""

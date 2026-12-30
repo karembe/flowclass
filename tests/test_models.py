@@ -1,4 +1,4 @@
-"""Tests of the models, the measures and the experiments on small invented data."""
+"""Tests of the models with small invented data."""
 
 import numpy as np
 import pandas as pd
@@ -9,11 +9,7 @@ from flowclass.fan import Subset
 
 
 def make_subset(rows: int, seed: int) -> Subset:
-    """Invent flows where the attacks have larger values in half of the features.
-
-    Not in all of them: Multinomial Naive Bayes only sees the proportions between features, so it
-    cannot notice a change that is the same everywhere.
-    """
+    """Attacks have bigger values in half of the features."""
     rng = np.random.default_rng(seed)
     labels = (np.arange(rows) % 4 == 0).astype(int)
     values = rng.integers(0, 50, (rows, len(dataset.FEATURE_COLUMNS)))

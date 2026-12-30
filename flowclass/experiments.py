@@ -1,12 +1,4 @@
-"""Run the experiments of the project and write the measured results.
-
-Run with:  python -m flowclass.experiments cv         five folds: choose the settings, compare
-           python -m flowclass.experiments ablation   five folds: remove one feature group at a time
-           python -m flowclass.experiments test       final check on the 20% test set
-
-"cv" and "ablation" never read the test set. "test" uses the settings already chosen by "cv", so
-the test set has no influence on any choice.
-"""
+"""We run the cross validation, the ablation study and the final test."""
 
 import argparse
 import json
@@ -25,24 +17,24 @@ from flowclass.fan import FlowViews, Subset
 CV_RESULTS = config.RESULTS_DIR / "cv_results.json"
 ABLATION_RESULTS = config.RESULTS_DIR / "ablation_results.json"
 TEST_RESULTS = config.RESULTS_DIR / "test_results.json"
-# Scores of each test flow, needed to draw the curves. Too large to commit.
+# We need the scores to draw the curves
 TEST_SCORES = config.CACHE_DIR / "test_scores.parquet"
 
-# ICMP has no attack in the dataset, so no model can be trained for it
+# We skip ICMP because it has no attack
 APPLICATIONS = ("HTTP", "IMAP", "DNS", "SMTP", "FTP", "SSH")
-# The assignment asks for these two models on all the flows together
+# Models we also train on all the traffic
 POOLED_MODELS = (models.NAIVE_BAYES, models.RANDOM_FOREST)
-# Scope of the main results: the period where the attacks are annotated
+# We use the period where the attacks are annotated
 MAIN_SCOPE = "covered"
 
-# Feature groups removed one at a time in the ablation study
+# Groups of features we remove in the ablation study
 ABLATION_GROUPS = {
     "volume": [f"{d}_{m}" for d in ("bidirectional", "src2dst", "dst2src") for m in ("packets", "bytes")],
     "packet_size": [name for name in dataset.STATISTIC_FEATURES if name.endswith("_ps")],
     "timing": [name for name in dataset.FEATURE_COLUMNS if name.endswith("_ms")],
     "tcp_flags": list(dataset.FLAG_FEATURES),
     "fan": list(dataset.FAN_FEATURES),
-    # Attack flows often have a smaller minimum size, maybe because of the lab machines: check it alone
+    # We test this one alone because it may reveal the attacker's machine
     "smallest_packet": [name for name in dataset.STATISTIC_FEATURES if name.endswith("_min_ps")],
 }
 
@@ -50,13 +42,13 @@ ABLATION_GROUPS = {
 def fit_and_score(
     name: str, params: dict, training: Subset, evaluation: Subset, jobs: int = 1
 ) -> tuple[np.ndarray, dict]:
-    """Train on one part and return the attack probability of each row of the other part."""
+    """Train a model and return the attack probabilities."""
     model = models.make_model(name, params, jobs)
     start = time.perf_counter()
     with warnings.catch_warnings():
-        # The number of training rounds of the neural network is limited on purpose
+        # We limit the training rounds on purpose
         warnings.simplefilter("ignore", ConvergenceWarning)
-        # Some TCP flags are never seen: these constant columns cannot be cut into intervals
+        # Some flags are always 0
         warnings.filterwarnings("ignore", message="Feature .* is constant")
         warnings.filterwarnings("ignore", message="Bins whose width are too small")
         model.fit(training.features, training.labels)
@@ -66,24 +58,24 @@ def fit_and_score(
 
 
 def measure(evaluation: Subset, scores: np.ndarray) -> dict:
-    """Compute the measures. A flow is declared an attack when its probability is above one half."""
+    """We say attack when the probability is above 0.5."""
     return metrics.evaluate(evaluation.labels.to_numpy(), (scores > 0.5).astype(int), scores)
 
 
 def usable_folds(views: FlowViews, application: str, scope: str) -> list[int]:
-    """List the folds where training has both classes: a model cannot learn from a single one."""
+    """We need both classes to train."""
     return list(views.split.eligibility.loc[(application, scope, 1), "trainable_folds"])
 
 
 def _cv_task(application: str, name: str, params: dict, fold: int, training: Subset, evaluation: Subset) -> dict:
-    """Train and measure one model with one group of settings on one fold."""
+    """Train and test one model on one fold."""
     scores, _ = fit_and_score(name, params, training, evaluation)
     result = {
         "application": application, "model": name, "params": params, "fold": fold,
         "measures": measure(evaluation, scores),
     }
     if application == dataset.POOLED:
-        # Also score the pooled model on each application alone, to compare it with the dedicated ones
+        # We also look at each application alone
         result["by_application"] = {}
         for each in APPLICATIONS:
             rows = (evaluation.applications == each).to_numpy()
@@ -92,7 +84,7 @@ def _cv_task(application: str, name: str, params: dict, fold: int, training: Sub
 
 
 def choose(candidates: list[dict]) -> dict:
-    """Keep the settings with the best mean F1, then the best mean average precision."""
+    """Keep the settings with the best F1."""
     def quality(candidate: dict) -> tuple[float, float]:
         summary = candidate["summary"]
         return tuple(summary[name]["mean"] or 0.0 for name in ("f1", "average_precision"))
@@ -101,7 +93,7 @@ def choose(candidates: list[dict]) -> dict:
 
 
 def run_cv(views: FlowViews, jobs: int, grids: dict | None = None) -> dict:
-    """Try every group of settings on the five folds and keep the best one for each model."""
+    """Try all the settings on the five folds."""
     grids = grids or {name: models.settings(name) for name in models.MODELS}
     tasks = []
     for application in (*APPLICATIONS, dataset.POOLED):
@@ -136,7 +128,7 @@ def run_cv(views: FlowViews, jobs: int, grids: dict | None = None) -> dict:
 
 
 def _ablation_task(name: str, params: dict, removed: str, training: Subset, evaluation: Subset) -> dict:
-    """Train and measure one model without one group of features."""
+    """Train a model without one group of features."""
     drop = ABLATION_GROUPS.get(removed, [])
     parts = [
         Subset(part.flow_id, part.features.drop(columns=drop), part.labels, part.applications)
@@ -146,7 +138,7 @@ def _ablation_task(name: str, params: dict, removed: str, training: Subset, eval
 
 
 def run_ablation(views: FlowViews, chosen: dict, jobs: int) -> dict:
-    """Remove one feature group at a time and measure the loss, on the pooled models."""
+    """Remove one group of features at a time."""
     cases = [(name, removed) for name in POOLED_MODELS for removed in ("nothing", *ABLATION_GROUPS)]
     folds = [views.load(dataset.POOLED, MAIN_SCOPE, fold) for fold in splits.FOLDS]
     results = Parallel(n_jobs=jobs)(
@@ -162,7 +154,7 @@ def run_ablation(views: FlowViews, chosen: dict, jobs: int) -> dict:
 
 
 def run_test(views: FlowViews, chosen: dict, jobs: int) -> tuple[dict, pd.DataFrame]:
-    """Train on the whole 80% with the chosen settings, then measure once on the 20% test set."""
+    """Train on the 80% and test once on the 20%."""
     report, saved = {}, []
 
     def one(application: str, name: str, scope: str) -> None:
@@ -185,7 +177,7 @@ def run_test(views: FlowViews, chosen: dict, jobs: int) -> tuple[dict, pd.DataFr
     for application in APPLICATIONS:
         for name in models.MODELS:
             one(application, name, MAIN_SCOPE)
-    # The two pooled models are also run on all the flows, even after the last annotation
+    # We also run them on all the flows
     for scope in (MAIN_SCOPE, dataset.FULL):
         for name in POOLED_MODELS:
             one(dataset.POOLED, name, scope)
@@ -193,14 +185,12 @@ def run_test(views: FlowViews, chosen: dict, jobs: int) -> tuple[dict, pd.DataFr
 
 
 def _write(result: dict, target: Path) -> None:
-    """Save the results as readable JSON."""
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(result, indent=1) + "\n")
     print(f"written: {target}", flush=True)
 
 
 def main(arguments: list[str] | None = None) -> None:
-    """Command line entry point."""
     parser = argparse.ArgumentParser(prog="python -m flowclass.experiments", description=__doc__.splitlines()[0])
     parser.add_argument("step", choices=("cv", "ablation", "test"))
     parser.add_argument("--jobs", type=int, default=4, help="number of processor cores to use (default: 4)")

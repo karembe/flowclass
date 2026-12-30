@@ -1,4 +1,4 @@
-"""Check the measured peaks with a real child process and a file that no longer exists at the end."""
+"""Tests of the memory and disk measures."""
 
 import multiprocessing
 import time
@@ -12,7 +12,7 @@ MEGABYTE = 1_000_000
 
 
 def _hold_memory(ready, leave):
-    """Child process: fill 200 MB, then wait."""
+    """Use 200 MB and wait."""
     block = bytearray(b"x") * (200 * MEGABYTE)
     ready.set()
     leave.wait(10)

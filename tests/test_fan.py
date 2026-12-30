@@ -1,4 +1,4 @@
-"""Check the fan views against a slow and obvious implementation, and the loader's guarantees."""
+"""We compare the fan features with a slow and simple version."""
 
 import os
 from decimal import localcontext
@@ -15,7 +15,7 @@ WINDOW_MS = 1000
 
 
 def random_flows(seed, count=300, addresses=6):
-    """Few addresses and coarse times: many repeated contacts, equal times and exact expiries."""
+    """Random flows with few addresses."""
     rng = np.random.default_rng(seed)
     flows = pd.DataFrame({
         "src_ip": [f"10.0.0.{i}" for i in rng.integers(addresses, size=count)],
@@ -26,7 +26,7 @@ def random_flows(seed, count=300, addresses=6):
 
 
 def naive_view(flows, fold, view, window_ms=WINDOW_MS):
-    """For each flow, list the history it may see and count distinct addresses."""
+    """Slow version, easy to check."""
     rows = list(zip(flows.src_ip, flows.dst_ip, flows[START]))
     visible = [f != 0 and f != view for f in fold]
     result = np.full((len(rows), 4), np.nan)
@@ -84,7 +84,7 @@ def test_default_window_is_sixty_seconds():
         (0.9996, 1000, False),
         (0.0004, 0, True),
         (0.0004, 1, False),
-        # Exact milliseconds that are not exact in floating point
+        # Values that are not exact in floating point
         (0.007, 7, False),
         (1.001, 1000, True),
         (1.001, 1001, False),
@@ -105,9 +105,9 @@ def test_window_does_not_depend_on_the_decimal_precision_of_the_caller():
 def test_equal_times_see_each_other_only_when_visible():
     flows = pd.DataFrame({"src_ip": ["a"] * 4, "dst_ip": ["b", "c", "d", "e"], START: [5] * 4})
     values = views_of(flows, np.array([1, 2, 0, 0]))
-    # Both training flows see each other; each test flow sees them and itself, not the other one
+    # Test flows see the training flows but not each other
     assert values[0].src_fan_out.tolist() == [2, 2, 3, 3]
-    # In fold 1 the history is only the flow of fold 2
+    # Only the flow of fold 2 is visible
     assert values[1].src_fan_out.tolist()[:2] == [2, 1]
 
 
@@ -136,12 +136,12 @@ def test_later_flows_never_change_earlier_values():
 @pytest.mark.parametrize("view", fan.VIEWS)
 def test_held_out_flows_never_affect_any_other_row(view):
     flows, fold = random_flows(13)
-    # Held-out rows of this view: fold k, plus the outer test set which no view may see
+    # Flows that nobody should see
     held = (fold == view) | (fold == 0)
     training = ~held
     before = views_of(flows, fold)[view]
 
-    # Insert held-out flows at the same times as existing ones, with old and new addresses
+    # We add hidden flows
     extra = flows.assign(dst_ip=[f"10.9.{i // 250}.{i % 250}" for i in range(len(flows))])
     extra = pd.concat([extra, flows], ignore_index=True)
     extra.index += len(flows)
@@ -153,7 +153,7 @@ def test_held_out_flows_never_affect_any_other_row(view):
     removed = views_of(flows[training], fold[training])[view]
     pd.testing.assert_frame_equal(removed, before[training])
 
-    # Change one held-out flow at a time: all the other rows stay the same
+    # We change one hidden flow, the others must not move
     for row in np.flatnonzero(held)[:10]:
         changed = flows.copy()
         changed.loc[row, ["src_ip", "dst_ip"]] = [flows.dst_ip[row], "10.8.8.8"]
@@ -187,7 +187,7 @@ def test_one_view_of_a_million_flows_is_fast():
 
 @pytest.fixture(scope="module")
 def prepared():
-    """A small labelled table with several applications, both scopes and shared connections."""
+    """A small table with several applications."""
     rng = np.random.default_rng(3)
     flows, _ = random_flows(3, count=600)
     data = flows.assign(

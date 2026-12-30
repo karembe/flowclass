@@ -1,10 +1,9 @@
-"""Check the configuration values the assignment requires."""
+"""Tests of the settings."""
 
 from flowclass import config
 
 
 def test_assignment_parameters():
-    """Timeouts, window, network and limits match the assignment and the plan."""
     assert config.IDLE_TIMEOUT == 60
     assert config.ACTIVE_TIMEOUT == 120
     assert config.FAN_WINDOW_SECONDS == 60
@@ -14,7 +13,6 @@ def test_assignment_parameters():
 
 
 def test_cache_defaults_to_hq_data(monkeypatch):
-    """Without the environment variable the cache folder is .hq/data in the repository."""
     monkeypatch.delenv("FLOWCLASS_CACHE_DIR", raising=False)
     import importlib
 
@@ -24,7 +22,6 @@ def test_cache_defaults_to_hq_data(monkeypatch):
 
 
 def test_cache_dir_can_be_overridden(monkeypatch, tmp_path):
-    """The FLOWCLASS_CACHE_DIR variable moves the cache folder."""
     monkeypatch.setenv("FLOWCLASS_CACHE_DIR", str(tmp_path))
     import importlib
 

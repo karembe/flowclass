@@ -1,15 +1,4 @@
-"""Fan-in and fan-out features that respect the train/test split, and the loader used by the models.
-
-For a flow starting at time t, the window is (t - T, t]: it includes t and excludes t - T.
-fan_out of an address is the number of distinct addresses it contacted (it was the source).
-fan_in of an address is the number of distinct addresses that contacted it (it was the destination).
-
-A "view" says which flows form the history that can be counted:
-  view 0 (holdout): all training flows;
-  view k (fold k):  the training flows outside fold k.
-In every view a flow sees that history plus itself. So a training row and a held-out row follow the
-same rule, and held-out flows never change the values of any other row.
-"""
+"""We compute fan-in and fan-out without using the test flows."""
 
 import math
 from dataclasses import dataclass
@@ -22,30 +11,18 @@ import pandas as pd
 from flowclass import config, dataset, extract, label, splits
 
 VIEWS = (splits.HOLDOUT, *splits.FOLDS)
-# Columns read from the flow files, on top of what the labelling already reads
 MEASURE_COLUMNS = dataset.VOLUME_FEATURES + dataset.STATISTIC_FEATURES + dataset.FLAG_FEATURES
 
 
 def _open_intervals(opens: np.ndarray, closes: np.ndarray, queries: np.ndarray) -> np.ndarray:
-    """Count, for each query "key * span + time", the intervals of its key that contain that time.
-
-    opens and closes are sorted and hold "key * span + time" too. Every earlier key has as many
-    opens as closes, so those cancel out in the subtraction and only the queried key remains.
-    """
+    """Count the intervals open at a given time."""
     return np.searchsorted(opens, queries, side="right") - np.searchsorted(closes, queries, side="right")
 
 
 def fan_counts(
     source: np.ndarray, destination: np.ndarray, start_ms: np.ndarray, visible: np.ndarray, window_ms: int
 ) -> np.ndarray:
-    """Return one line per flow with the columns of dataset.FAN_FEATURES, in the same row order.
-
-    source and destination are address numbers from the same numbering, starting at 0. visible marks
-    the flows of the history. Instead of moving a window flow by flow, we turn each visible contact
-    (address -> peer) into the time interval during which it counts, [start, start + window), and
-    merge the intervals of the same contact. The fan of an address at time t is then the number of its
-    intervals open at t. Only sorting and binary searches are needed: O(n log n).
-    """
+    """Compute fan-in and fan-out for each flow."""
     counts = np.zeros((len(start_ms), len(dataset.FAN_FEATURES)), dtype=np.int64)
     if not len(start_ms):
         return counts
@@ -56,19 +33,19 @@ def fan_counts(
         raise OverflowError("time range and number of flows are too large for one sweep")
 
     queried = {"src": source, "dst": destination}
-    # fan_out follows contacts from source to destination, fan_in the other way round
+    # Fan-out is from source to destination, fan-in is the opposite
     for direction, address, peer in (("out", source, destination), ("in", destination, source)):
         contact = pd.factorize(address * addresses + peer)[0]
         rows = np.flatnonzero(visible)
         rows = rows[np.lexsort((time[rows], contact[rows]))]
-        # A new interval starts with a new contact, or after a silence longer than the window
+        # New contact, or no contact for more than the window
         first = np.ones(len(rows), dtype=bool)
         first[1:] = (np.diff(contact[rows]) != 0) | (np.diff(time[rows]) > window_ms)
         last = np.ones(len(rows), dtype=bool)
         last[:-1] = first[1:]
         opened, closed = time[rows[first]], time[rows[last]] + window_ms
 
-        # Is the contact of each flow already counted by the history?
+        # Do we already count this contact?
         key = contact[rows[first]] * span
         known = _open_intervals(key + opened, key + closed, contact * span + time) > 0
 
@@ -76,19 +53,14 @@ def fan_counts(
         opens, closes = np.sort(key + opened), np.sort(key + closed)
         for end, who in queried.items():
             column = dataset.FAN_FEATURES.index(f"{end}_fan_{direction}")
-            # The flow itself adds its peer, if this address plays that role in it and the peer is new
+            # We also count the flow itself
             itself = (who == address) & ~known
             counts[:, column] = _open_intervals(opens, closes, who * span + time) + itself
     return counts
 
 
 def _window_milliseconds(window_seconds: float) -> int:
-    """Turn T into a width for start times, which are whole milliseconds.
-
-    A contact counts if its age in milliseconds is below 1000 * T, so for whole ages the width is
-    1000 * T rounded up. A fraction keeps the T that was written, exactly: in floats, 0.007 * 1000 is
-    slightly above 7 and would wrongly round up to 8.
-    """
+    """Convert the window to milliseconds."""
     if not (math.isfinite(window_seconds) and window_seconds > 0):
         raise ValueError("the window must be a positive number of seconds")
     return math.ceil(Fraction(str(float(window_seconds))) * 1000)
@@ -97,11 +69,7 @@ def _window_milliseconds(window_seconds: float) -> int:
 def fan_views(
     flows: pd.DataFrame, fold: np.ndarray, window_seconds: float = config.FAN_WINDOW_SECONDS
 ) -> dict[int, pd.DataFrame]:
-    """Compute the six views over all flows of all traces together, so windows cross file boundaries.
-
-    fold gives the partition of each row of flows (0 is the outer test set). In a fold view the rows
-    of the outer test set are left empty (NaN): no development experiment may use them.
-    """
+    """Compute the fan features for the test and for each fold."""
     window_ms = _window_milliseconds(window_seconds)
     fold = np.asarray(fold)
     if len(fold) != len(flows) or not np.isin(fold, VIEWS).all():
@@ -112,7 +80,7 @@ def fan_views(
 
     views = {}
     for view in VIEWS:
-        # For view 0 both conditions say the same: every training flow is visible
+        # Only the training flows are visible
         visible = (fold != splits.HOLDOUT) & (fold != view)
         values = fan_counts(source, destination, start, visible, window_ms).astype(np.float64)
         if view != splits.HOLDOUT:
@@ -123,7 +91,7 @@ def fan_views(
 
 @dataclass(frozen=True)
 class Subset:
-    """Rows ready for a model. All four fields are indexed by flow ID, in the same order."""
+    """Data ready for a model."""
 
     flow_id: np.ndarray
     features: pd.DataFrame
@@ -131,7 +99,7 @@ class Subset:
     applications: pd.Series
 
     def only(self, application: str) -> "Subset":
-        """Keep the rows of one application, to score a pooled model like a dedicated one."""
+        """Keep only one application."""
         if application not in dataset.APPLICATIONS:
             raise ValueError(f"unknown application: {application}")
         keep = (self.applications == application).to_numpy()
@@ -139,7 +107,7 @@ class Subset:
 
 
 class FlowViews:
-    """The only door to model inputs: it always takes the fan columns of the requested view."""
+    """Gives the data to the models and protects the test set."""
 
     def __init__(
         self,
@@ -148,13 +116,8 @@ class FlowViews:
         window_seconds: float = config.FAN_WINDOW_SECONDS,
         views: dict[int, pd.DataFrame] | None = None,
     ):
-        """data is the table of dataset.load_dataset with MEASURE_COLUMNS, split is made from it.
-
-        views gives the six fan tables if they were already computed, indexed by flow ID.
-        """
         self.split = split
         self._data = data.set_index("flow_id").sort_index()
-        # split.rows is sorted by flow ID as well
         if not np.array_equal(self._data.index.to_numpy(), split.rows["flow_id"].to_numpy()):
             raise ValueError("the split was not made from these flows")
         self._fold = pd.Series(split.rows["fold"].to_numpy(), index=self._data.index)
@@ -165,7 +128,7 @@ class FlowViews:
         self._fan = views
 
     def select(self, flow_ids: np.ndarray, view: int = splits.HOLDOUT) -> Subset:
-        """Return the given flows as seen in one view. Fold views refuse outer test flows."""
+        """Return the features of the flows we asked for."""
         if view not in VIEWS:
             raise ValueError(f"unknown view: {view}")
         position = self._data.index.get_indexer(flow_ids)
@@ -185,7 +148,7 @@ class FlowViews:
     def load(
         self, application: str = dataset.POOLED, scope: str = dataset.FULL, view: int = splits.HOLDOUT
     ) -> tuple[Subset, Subset]:
-        """Return (training, evaluation): the outer test set for view 0, else the validation fold."""
+        """Return the training data and the evaluation data."""
         training, evaluation = self.split.partition(application, scope, view)
         return self.select(training, view), self.select(evaluation, view)
 
@@ -198,6 +161,6 @@ def open_views(
     window_seconds: float = config.FAN_WINDOW_SECONDS,
     seed: int = config.RANDOM_SEED,
 ) -> FlowViews:
-    """Read the validated flow files, label and split them, and prepare the six views."""
+    """Prepare the data from the extracted flows."""
     data = dataset.load_dataset(archive_path, cache_root, numbers, max_mb, MEASURE_COLUMNS)
     return FlowViews(data, splits.make_split(data, seed), window_seconds)

@@ -1,4 +1,4 @@
-"""Check partition membership, feasibility and scale without fitting any model."""
+"""Tests of the split."""
 
 from itertools import combinations
 from time import perf_counter
@@ -12,7 +12,7 @@ from tests.test_flow_dataset import flow
 
 
 def table(*blocks):
-    """Each block lists group IDs, one per flow. Repetition creates a shared connection."""
+    """Create a small table of flows."""
     rows = [
         (group, application, label, scope)
         for application, label, scope, groups in blocks
@@ -51,8 +51,7 @@ def test_real_connection_across_capture_boundary_and_active_timeout():
 
 
 def test_mixed_group_counts_every_application_and_is_order_invariant():
-    # HTTP is always first. A split based solely on this first flow would
-    # have no way to see the three SSH attack groups.
+    # The first flow is HTTP but the group also has SSH attacks
     data = table(
         ("HTTP", 0, "covered", range(60)),
         ("SSH", 1, "covered", [0, 1, 2]),
@@ -90,8 +89,7 @@ def test_rare_strata_and_impossible_shared_constraints_are_reported():
 
 
 def test_shared_groups_can_prevent_full_fold_coverage():
-    # Six singleton strata force all six groups into training. Each pair also
-    # shares a stratum, so five folds cannot separate every pair.
+    # We cannot separate all these groups in five folds
     members = [(i,) for i in range(6)] + list(combinations(range(6), 2))
     data = table(*[
         (app, label, scope, groups)

@@ -1,4 +1,4 @@
-"""Build the metadata for one global split and define the inputs allowed in a model."""
+"""We prepare the dataset and choose the features."""
 
 import zipfile
 from pathlib import Path
@@ -19,7 +19,7 @@ SCOPES = ("covered", "later")
 POOLED = "pooled"
 FULL = "full"
 
-# Select by name, never by dtype. Many identifiers also happen to be numbers.
+# We choose the features by name, because ids are numbers too
 VOLUME_FEATURES = tuple(
     f"{direction}_{measure}"
     for direction in extract.DIRECTIONS
@@ -39,7 +39,7 @@ FEATURE_COLUMNS = VOLUME_FEATURES + STATISTIC_FEATURES + FLAG_FEATURES + FAN_FEA
 
 
 def features(flows: pd.DataFrame) -> pd.DataFrame:
-    """Keep the original values. Any fitted preprocessing belongs inside a training fold."""
+    """Keep only the features allowed for the models."""
     selected = flows.loc[:, list(FEATURE_COLUMNS)]
     if not selected.columns.is_unique or not all(pd.api.types.is_numeric_dtype(t) for t in selected.dtypes):
         raise ValueError("each allowed feature must appear once and be numeric")
@@ -47,7 +47,7 @@ def features(flows: pd.DataFrame) -> pd.DataFrame:
 
 
 def applications(names: pd.Series) -> pd.Series:
-    """Map each distinct nDPI name once, including compound names such as HTTP.BitTorrent."""
+    """Simplify the application names given by NFStream."""
     codes, unique = pd.factorize(names, use_na_sentinel=False)
     mapped = [MASTER_NAMES.get(str(name).partition(".")[0].upper(), "OTHER") for name in unique]
     categories = pd.Categorical(np.array(mapped, dtype=object)[codes], categories=APPLICATIONS)
@@ -55,7 +55,7 @@ def applications(names: pd.Series) -> pd.Series:
 
 
 def check_applications(values: pd.Series) -> None:
-    """HTTP and SSH are required in the whole dataset, even if absent from a particular fold."""
+    """We need at least HTTP and SSH."""
     present = set(values.unique())
     missing = {"HTTP", "SSH"} - present
     if missing:
@@ -65,18 +65,18 @@ def check_applications(values: pd.Series) -> None:
 
 
 def connection_groups(flows: pd.DataFrame) -> pd.Series:
-    """Name each connection by its smallest flow ID, independent of capture or input order."""
+    """Group the flows of the same connection."""
     ids = flows["flow_id"]
     if ids.isna().any() or not ids.is_unique:
         raise ValueError("flow_id must be present and unique")
     if flows.empty:
         return ids.rename("group_id")
 
-    # Encode addresses jointly so a reversed pair uses exactly the same two codes.
+    # Both directions must get the same key
     addresses, _ = pd.factorize(pd.concat([flows.src_ip, flows.dst_ip], ignore_index=True))
     source, destination = np.split(addresses, 2)
     protocol = flows.protocol.to_numpy()
-    # TCP, UDP, DCCP, SCTP and UDP-Lite have ports, even when a port number is zero.
+    # Protocols that use ports
     ported = np.isin(protocol, [6, 17, 33, 132, 136])
     source = source * 65536 + np.where(ported, flows.src_port, 0)
     destination = destination * 65536 + np.where(ported, flows.dst_port, 0)
@@ -89,8 +89,7 @@ def connection_groups(flows: pd.DataFrame) -> pd.Series:
         (np.diff(transport[order]) != 0) | (np.diff(low[order]) != 0) | (np.diff(high[order]) != 0)
     )
 
-    # Portless traffic comes first in this order. A short nested flow must not hide
-    # a longer interval that still bridges the gap to the next flow of this pair.
+    # Without ports, we group flows that are close in time
     count = int((~ported).sum())
     if count:
         rows = order[:count]
@@ -108,7 +107,7 @@ def connection_groups(flows: pd.DataFrame) -> pd.Series:
 
 
 def prepare_dataset(flows: pd.DataFrame, ground_truth: pd.DataFrame) -> pd.DataFrame:
-    """Add split metadata to labelled flows. The cutoff says nothing about label reliability."""
+    """Add the application, the connection and the period to each flow."""
     cutoff = ground_truth["last_timestamp_ms"].max()
     if pd.isna(cutoff):
         raise ValueError("TRAIN.gt has no last timestamp")
@@ -129,7 +128,7 @@ def load_dataset(
     max_mb: int | None = None,
     extra_columns: tuple[str, ...] = (),
 ) -> pd.DataFrame:
-    """Read split metadata (and extra_columns) from validated caches. Correlate across all traces."""
+    """Load all the labelled flows."""
     files = extract.current_flow_files(archive_path, cache_root, max_mb, numbers)
     if not files:
         raise ValueError("no traces to split")

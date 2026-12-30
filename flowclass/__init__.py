@@ -1,1 +1,1 @@
-"""Supervised flow classification package for the IA&IDS project."""
+"""Flow classification package for the IA&DI project."""

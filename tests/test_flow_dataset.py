@@ -1,4 +1,4 @@
-"""Check how raw nDPI values, identifiers and times enter the global split."""
+"""Tests of the dataset preparation."""
 
 import os
 

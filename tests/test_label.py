@@ -1,4 +1,4 @@
-"""Labelling: hand-written cases, comparison with a slow naive version, speed and a real sample."""
+"""Tests of the labelling."""
 
 import os
 import struct
@@ -13,12 +13,12 @@ from flowclass import config, extract, label
 from tests.pcap_writer import Packet, write_classic_pcap
 
 ATTACKER, VICTIM, OTHER = "175.45.176.1", "149.171.126.10", "59.166.0.1"
-# A round second used as origin of the hand-written times
+# Start time of our examples
 START = 1_421_931_000_000
 
 
 def flow(first, last, src=ATTACKER, sport=1000, dst=VICTIM, dport=80, protocol=6, trace=1):
-    """One flow; first and last are milliseconds after START."""
+    """One flow, times are after START."""
     return {
         "trace": trace,
         "src_ip": src,
@@ -32,7 +32,7 @@ def flow(first, last, src=ATTACKER, sport=1000, dst=VICTIM, dport=80, protocol=6
 
 
 def row(first, last, src=ATTACKER, sport=1000, dst=VICTIM, dport=80, protocol=6):
-    """One ground truth row; first and last are milliseconds after START."""
+    """One attack, times are after START."""
     return {
         "first_timestamp_ms": float(START + first),
         "last_timestamp_ms": float(START + last),
@@ -50,7 +50,6 @@ def labelling(flows, rows, coverage=None):
 
 
 def expect(result, matches):
-    """Check the match and the label of every flow, in order."""
     assert result.flows["match"].tolist() == matches
     assert result.flows["label"].tolist() == [int(match != "unlabelled") for match in matches]
 
@@ -95,7 +94,6 @@ def test_tolerance_edges(first, last, match):
 
 
 def test_adjacent_flows_reusing_a_tuple():
-    """Only the overlapping flow is labelled; its neighbour is within the tolerance but refused."""
     result = labelling([flow(0, 900), flow(1500, 1800)], [row(0, 1000)])
     expect(result, ["exact", "unlabelled"])
     assert result.counts["neighbour_flows_refused"] == 1
@@ -109,11 +107,10 @@ def test_refused_neighbours_are_identified():
 
 
 def test_coverage_comes_from_all_packets_of_the_sample(tmp_path):
-    """The last packet makes no flow, but the time up to it was read: the row before it counts."""
     start = START / 1000
     packets = [Packet(start + second, ATTACKER, VICTIM, 1000, 80, "udp") for second in (0, 1)]
     capture = write_classic_pcap(tmp_path / "trace_a_1.pcap", packets)
-    # A cooked header announcing ARP, then an empty ARP body
+    # An ARP packet
     arp = bytes(14) + b"\x08\x06" + bytes(28)
     with open(capture, "ab") as handle:
         handle.write(struct.pack("<IIII", int(start) + 10, 0, len(arp), len(arp)) + arp)
@@ -130,7 +127,6 @@ def test_coverage_comes_from_all_packets_of_the_sample(tmp_path):
 
 
 def test_row_starting_less_than_a_millisecond_before_the_sample_is_not_counted(tmp_path):
-    """The first packet comes 500 microseconds after the row starts: the row is not fully covered."""
     frame = bytes(14) + b"\x08\x06" + bytes(28)
     udp = Packet(START / 1000 + 5, ATTACKER, VICTIM, 1000, 80, "udp")
     capture = write_classic_pcap(tmp_path / "trace_a_1.pcap", [udp])
@@ -196,7 +192,7 @@ def test_rows_clipped_by_the_sample_boundary_are_not_counted():
     ]
     flows = [flow(1000, 2000), flow(0, 500, sport=1)]
     result = labelling(flows, rows, coverage=[(START, START + 10_000)])
-    # The clipped row still labels its flow, it is only left out of the rate
+    # The flow is still labelled
     expect(result, ["exact", "exact"])
     assert result.counts["rows_outside_coverage"] == 3
     assert result.counts["rows_counted"] == 2
@@ -240,7 +236,7 @@ def test_ground_truth_with_an_empty_value_is_refused():
 
 
 def naive_labelling(flows, rows):
-    """The same rules written as plain loops over all pairs: slow but easy to check by eye."""
+    """Slow version, easy to check."""
 
     def same_tuple(one, two):
         ends_one = [(one["src_ip"], one["src_port"]), (one["dst_ip"], one["dst_port"])]
@@ -279,7 +275,6 @@ def naive_labelling(flows, rows):
 
 @pytest.mark.parametrize("seed", range(20))
 def test_same_results_as_the_naive_version(seed):
-    """Few addresses, ports and seconds, so that tuples are reused and intervals touch often."""
     random = np.random.default_rng(seed)
 
     def endpoints():
@@ -323,7 +318,7 @@ def test_a_million_flows_in_under_30_seconds():
             "bidirectional_last_seen_ms": first + random.integers(0, 2000, size),
         }
     )
-    # Each row describes one of the flows, with its times cut to the second
+    # We create an attack from an existing flow
     rows = flows.iloc[random.choice(size, row_count, replace=False)].copy()
     rows["first_timestamp_ms"] = rows.pop("bidirectional_first_seen_ms") // 1000 * 1000
     rows["last_timestamp_ms"] = rows.pop("bidirectional_last_seen_ms") // 1000 * 1000
@@ -339,7 +334,6 @@ def test_a_million_flows_in_under_30_seconds():
 @pytest.mark.skipif(os.environ.get("FLOWCLASS_REQUIRE_DATA") != "1", reason="FLOWCLASS_REQUIRE_DATA is not set to 1")
 @pytest.mark.parametrize("max_mb", [20, 100])
 def test_real_sample_of_trace_1(tmp_path, capsys, max_mb):
-    """Extract the start of trace 1, label it and check that nearly all of its rows are found."""
     extract.run(config.DATASET_ZIP, tmp_path, [1], max_mb=max_mb)
     capsys.readouterr()
     counts = label.run(config.DATASET_ZIP, tmp_path, [1], max_mb=max_mb).counts
@@ -352,7 +346,7 @@ def test_real_sample_of_trace_1(tmp_path, capsys, max_mb):
     categories = counts["exact_flows"] + counts["tolerance_flows"] + counts["ambiguous_flows"]
     assert categories == counts["attack_flows"] > 0
     if max_mb == 100:
-        # One more attack overlaps the sample but ends beyond the last packet.
+        # This attack ends after the sample
         assert counts["rows_matched"] == counts["rows_counted"] == 63
         assert counts["rows_matched_outside_coverage"] == 1
         assert counts["exact_flows"] == 64

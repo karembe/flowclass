@@ -1,12 +1,4 @@
-"""Build the complete dataset: flows, labels, splits and fan features, with a measured audit.
-
-Run with:  python -m flowclass.build [--sample [MB]] [--traces 1,6] [--force]
-
-Three tables are written in the cache folder: flows.parquet, splits.parquet and fan_views.parquet.
-They carry the same build id, computed from their inputs and their content, and open_build refuses
-tables whose ids differ. The audit of the whole dataset goes to results/dataset_audit.json. A sample
-keeps its tables and its audit in its own folder and never touches the results of the whole dataset.
-"""
+"""We build the full dataset with one command."""
 
 import argparse
 import hashlib
@@ -32,57 +24,50 @@ FAN_VIEWS = "fan_views"
 TABLES = (FLOWS, SPLITS, FAN_VIEWS)
 
 LABEL_COLUMNS = ("label", "match", "refused_neighbour", "unlabelled_attacker")
-# The model comparison uses the covered scope: annotations stop at the cutoff. The full scope
-# answers the assignment, which asks for an experiment on all flows.
+# We use the annotated period for the main results, and all the flows once
 AUDITED_SCOPES = ("covered", dataset.FULL)
 PARTS = {"test": splits.HOLDOUT} | {f"fold_{fold}": fold for fold in splits.FOLDS}
 
-# Why a ground truth row reached no flow
 OTHER_TIME = "same_addresses_and_ports_at_another_time"
 NEVER_SEEN = "addresses_and_ports_never_seen"
 
 
 class BuildError(RuntimeError):
-    """The dataset cannot be built, or its tables cannot be used together."""
+    """The dataset can't be built or used."""
 
 
 @dataclass(frozen=True)
 class Place:
-    """Where a build is kept. Samples live in their own folder, next to their extracted traces."""
+    """Folder where we save the tables."""
 
     cache_root: Path
     max_mb: int | None
 
     @property
     def folder(self) -> Path:
-        """Folder of the three tables."""
         if self.max_mb is None:
             return self.cache_root
         return extract.CachePaths(self.cache_root, self.max_mb).flows
 
     def table(self, name: str) -> Path:
-        """File of one table."""
         return self.folder / f"{name}.parquet"
 
     def audit(self, full_audit: Path) -> Path:
-        """File of the audit: the committed one only for the whole dataset."""
         return full_audit if self.max_mb is None else self.folder / full_audit.name
 
 
 def _digest(value: dict) -> str:
-    """Give the SHA-256 of a JSON value, whatever the order of its keys."""
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
 def table_digest(table: pd.DataFrame) -> str:
-    """Give the SHA-256 of the column names and values of a table, row by row."""
     digest = hashlib.sha256("|".join(table.columns).encode())
     digest.update(pd.util.hash_pandas_object(table, index=False).to_numpy().tobytes())
     return digest.hexdigest()
 
 
 def describe_inputs(archive_path: Path, numbers: list[int] | None, max_mb: int | None) -> dict:
-    """List everything the result depends on, without reading any capture."""
+    """Everything that can change the result."""
     with zipfile.ZipFile(archive_path) as archive:
         traces = extract.select_traces(extract.list_traces(archive), numbers)
         truth = extract.read_ground_truth(archive)
@@ -100,14 +85,13 @@ def describe_inputs(archive_path: Path, numbers: list[int] | None, max_mb: int |
 
 
 def _utc(milliseconds: int | None) -> str | None:
-    """Write a time in milliseconds as readable UTC text."""
     if milliseconds is None:
         return None
     return datetime.fromtimestamp(milliseconds / 1000, UTC).isoformat(timespec="milliseconds")
 
 
 def audit_traces(files: dict[int, Path], flows: pd.DataFrame) -> list[dict]:
-    """Describe each trace, and fail if a packet is unexplained or a flow was lost on the way."""
+    """Check that we lost no packet and no flow."""
     loaded = flows.groupby("trace")["bidirectional_packets"].agg(["size", "sum"])
     records, problems = [], []
     for number, path in files.items():
@@ -139,7 +123,6 @@ def audit_traces(files: dict[int, Path], flows: pd.DataFrame) -> list[dict]:
 
 
 def sum_traces(records: list[dict]) -> dict:
-    """Add up the traces."""
     names = (
         "flows", "packets", "packets_expected_in_flows", "packets_in_flows", "packets_unexplained",
     )
@@ -151,7 +134,6 @@ def sum_traces(records: list[dict]) -> dict:
 
 
 def explain_unmatched(flows: pd.DataFrame, unmatched: pd.DataFrame) -> dict:
-    """Count the rows that reached no flow by reason, separately inside and outside the data read."""
     known = pd.MultiIndex.from_frame(label.join_keys(flows)).unique()
     seen = pd.MultiIndex.from_frame(label.join_keys(unmatched)).isin(known)
     inside = unmatched["inside_coverage"].to_numpy()
@@ -164,7 +146,7 @@ def explain_unmatched(flows: pd.DataFrame, unmatched: pd.DataFrame) -> dict:
 def audit_ground_truth(
     flows: pd.DataFrame, truth: pd.DataFrame, labelling: label.Labelling, coverage: list[tuple[int, int]]
 ) -> dict:
-    """Report the matching, and where the unmatched rows stand relative to the packets read."""
+    """Count the attacks we matched."""
     measured = label.label_flows(flows, truth, coverage)
     counts = {name: value for name, value in labelling.counts.items() if name != "flows"}
     return counts | {
@@ -175,7 +157,7 @@ def audit_ground_truth(
 
 
 def audit_cutoff(flows: pd.DataFrame, cutoff: int) -> dict:
-    """Count the flows on each side of the last annotation. A flow belongs to its starting side."""
+    """Count the flows before and after the last known attack."""
     start, end = (flows[name] for name in label.FLOW_TIMES)
     return {
         "last_annotation_ms": cutoff,
@@ -187,7 +169,6 @@ def audit_cutoff(flows: pd.DataFrame, cutoff: int) -> dict:
 
 
 def _count_part(rows: pd.DataFrame, base_flows: int, base_groups: int) -> dict:
-    """Count one part of the data; the ratios are relative to the given totals."""
     groups = rows["group_id"].nunique()
     attacks = int(rows["label"].sum())
     return {
@@ -201,10 +182,7 @@ def _count_part(rows: pd.DataFrame, base_flows: int, base_groups: int) -> dict:
 
 
 def audit_split(split: splits.Split) -> dict:
-    """Count each application, scope and part really obtained, and tell what can be evaluated.
-
-    Train and test are shares of the selection; the folds are shares of its training part.
-    """
+    """Count the attacks in each part of the split."""
     report = {}
     for application in (*dataset.APPLICATIONS, dataset.POOLED):
         chosen = split.rows
@@ -227,7 +205,6 @@ def audit_split(split: splits.Split) -> dict:
                     "evaluation_has_both_classes": bool(eligible["eval_both"]),
                     "undefined_metrics": eligible["undefined_metrics"],
                 }
-            # These two values are the same for every fold of the selection
             report[application][scope] = {
                 "trainable_folds": [int(fold) for fold in eligible["trainable_folds"]],
                 "out_of_fold_scores_possible": bool(eligible["oof_possible"]),
@@ -237,12 +214,10 @@ def audit_split(split: splits.Split) -> dict:
 
 
 def _view_column(view: int, feature: str) -> str:
-    """Name of a fan feature of one view in fan_views.parquet."""
     return f"view_{view}_{feature}"
 
 
 def _write_table(table: pd.DataFrame, target: Path, manifest: dict, cache_root: Path) -> None:
-    """Write one sealed table, within the disk budget."""
     content = pa.Table.from_pandas(table, preserve_index=False)
     metadata = {
         **(content.schema.metadata or {}),
@@ -256,10 +231,7 @@ def _write_table(table: pd.DataFrame, target: Path, manifest: dict, cache_root: 
 
 
 def valid_build_id(place: Place, inputs: dict) -> str:
-    """Return the id shared by the three tables, or explain why they cannot be used. Changes nothing.
-
-    This is the only check of the finished tables: both the builder and the readers rely on it.
-    """
+    """Check that the three tables go together."""
     expected = _digest(inputs)
     ids = {}
     for name in TABLES:
@@ -275,12 +247,7 @@ def valid_build_id(place: Place, inputs: dict) -> str:
 
 
 def publish(tables: dict[str, pd.DataFrame], place: Place, inputs: dict) -> str:
-    """Write the three tables through temporary names and return their build id.
-
-    The id is computed from the inputs and the content, so the same result always has the same id.
-    Three renames are not one operation: after a crash between them, the ids differ and
-    valid_build_id refuses the mix until the next build. Tables that are already right are kept.
-    """
+    """Save the three tables with the same id."""
     content = {name: table_digest(table) for name, table in tables.items()}
     inputs_sha256 = _digest(inputs)
     build_id = _digest({"inputs": inputs_sha256, "content": content})[:16]
@@ -303,7 +270,6 @@ def publish(tables: dict[str, pd.DataFrame], place: Place, inputs: dict) -> str:
 
 
 def _write_audit(audit: dict, target: Path) -> None:
-    """Replace the audit by a complete new version."""
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(target.name + ".tmp")
     try:
@@ -314,11 +280,7 @@ def _write_audit(audit: dict, target: Path) -> None:
 
 
 def _keeps_measures(old_path: Path, new: dict) -> bool:
-    """Tell whether the old audit says the same and measured the extraction of more traces.
-
-    A run that reuses extracted traces needs less memory and disk: its peaks must not replace those
-    of the run that did all the work.
-    """
+    """We keep the memory and disk values of the full run."""
     try:
         old = json.loads(old_path.read_text())
         extracted = [audit["resources"]["traces_extracted"] for audit in (old, new)]
@@ -329,7 +291,7 @@ def _keeps_measures(old_path: Path, new: dict) -> bool:
 
 
 def _check_limits(peaks: dict) -> None:
-    """Refuse to publish a build that used more than the machine may give."""
+    """Stop if we used too much memory or disk."""
     for name, limit in (
         ("peak_memory_bytes", config.MEMORY_LIMIT_BYTES), ("peak_disk_bytes", config.DISK_BUDGET_BYTES),
     ):
@@ -340,13 +302,13 @@ def _check_limits(peaks: dict) -> None:
 def assemble(
     archive_path: Path, cache_root: Path, numbers: list[int] | None, max_mb: int | None
 ) -> tuple[dict[str, pd.DataFrame], dict]:
-    """Join, label, split and compute the fan features. Return the three tables and the audit."""
+    """Do all the steps and return the tables."""
     files = extract.current_flow_files(archive_path, cache_root, max_mb, numbers)
     with zipfile.ZipFile(archive_path) as archive:
         traces = extract.select_traces(extract.list_traces(archive), numbers)
         truth = label.parse_ground_truth(extract.read_ground_truth(archive))
 
-    # Sorted by flow id here: every table below keeps this order
+    # Everything below keeps this order
     flows = label.load_flows(files, extra_columns=["application_name", *fan.MEASURE_COLUMNS])
     records = audit_traces(files, flows)
     coverage = label.time_ranges(files)
@@ -386,7 +348,7 @@ def run(
     max_mb: int | None = None,
     force: bool = False,
 ) -> dict:
-    """Build the whole dataset, or a sample of it, and return the audit."""
+    """Build the dataset, or a small sample."""
     if numbers is not None and max_mb is None:
         raise ValueError("a selection of traces is only allowed for a sample")
     place = Place(cache_root, max_mb)
@@ -415,7 +377,7 @@ def open_build(
     numbers: list[int] | None = None,
     max_mb: int | None = None,
 ) -> fan.FlowViews:
-    """Load the finished tables for the models, after checking that they belong together."""
+    """Load the tables for the models."""
     place = Place(cache_root, max_mb)
     valid_build_id(place, describe_inputs(archive_path, numbers, max_mb))
     columns = ["flow_id", "label", "application", *fan.MEASURE_COLUMNS]
@@ -432,7 +394,6 @@ def open_build(
 
 
 def main(arguments: list[str] | None = None) -> None:
-    """Command line entry point."""
     parser = argparse.ArgumentParser(prog="python -m flowclass.build", description=__doc__.splitlines()[0])
     parser.add_argument(
         "--sample",

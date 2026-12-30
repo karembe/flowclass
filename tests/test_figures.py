@@ -1,4 +1,4 @@
-"""Test of the error study on a hand-made example."""
+"""Test of the error count."""
 
 import pandas as pd
 
