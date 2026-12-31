@@ -4,6 +4,7 @@
 
 ### Finds cyber attacks in a network capture from the shape of its flows, without reading the packet contents
 
+[![CI](https://github.com/karembe/flowclass/actions/workflows/ci.yml/badge.svg)](https://github.com/karembe/flowclass/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
 ![NFStream](https://img.shields.io/badge/NFStream-6.6-2A78D6)
