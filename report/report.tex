@@ -118,7 +118,8 @@ Module & Role \\
 \code{models} & the four classifiers with their preprocessing \\
 \code{metrics} & evaluation measures \\
 \code{experiments} & cross validation, ablation study, final test \\
-\code{figures}, \code{deliver} & figures, error study, report and zip \\
+\code{figures}, \code{report} & figures, error study, report \\
+\code{convert}, \code{detect} & scan a new capture with the trained model \\
 \bottomrule
 \end{tabular}
 \caption{Modules of the package.}
@@ -411,7 +412,7 @@ uv run --locked python -m flowclass.experiments cv         # five folds
 uv run --locked python -m flowclass.experiments ablation   # ablation study
 uv run --locked python -m flowclass.experiments test       # final test
 uv run --locked python -m flowclass.figures                # figures and errors
-uv run --locked python -m flowclass.deliver                # report and zip
+uv run --locked python -m flowclass.report                 # report
 \end{lstlisting}
 The time is the one we measured on an Intel i7-11850H. The other steps take a few minutes at most. The build used at most 2.2~GB of memory.
 Add \code{-{}-jobs 8} to an \code{experiments} step to use more processor cores.

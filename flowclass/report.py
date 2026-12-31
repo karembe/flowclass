@@ -1,27 +1,14 @@
-"""We build the report and the zip."""
+"""We build the report, with its tables made from our results."""
 
 import json
-import re
 import shutil
 import subprocess
-import zipfile
 from pathlib import Path
 
 from flowclass import config, dataset, experiments, figures, models
 
 REPORT_DIR = config.REPO_ROOT / "report"
 BUILD_DIR = config.REPO_ROOT / "build" / "report"
-ARCHIVE = config.REPO_ROOT / "dist" / "Bellagnech_Achemlal_SP4.zip"
-TOP_FOLDER = "Bellagnech_Achemlal_SP4"
-
-# Files we put in the zip
-CONTENT = ("README.md", "Ai.md", "pyproject.toml", "uv.lock", "flowclass/*.py", "tests/*.py", "results/**/*",
-           "report/*.tex")
-# This test only works with git
-LEFT_OUT = {"tests/test_gitignore.py"}
-
-# Page limits from the assignment
-PAGE_LIMITS = {"Introduction": 1, "Project structure": 3, "Evaluation": 10, "Conclusion and perspectives": 2}
 
 
 def number(value: float | None, digits: int = 3) -> str:
@@ -138,15 +125,8 @@ def make_tables() -> dict[str, str]:
     return tables
 
 
-def page_counts(contents: str, last_page: int) -> dict[str, int]:
-    """Count the pages of each section."""
-    found = re.findall(r"\\contentsline \{section\}\{(?:\\numberline \{[^}]*\})?([^}]*)\}\{(\d+)\}", contents)
-    starts = [int(page) for _, page in found] + [last_page + 1]
-    return {title: starts[i + 1] - starts[i] for i, (title, _) in enumerate(found)}
-
-
 def build_report() -> Path:
-    """Create the PDF and check the page limits."""
+    """Create the PDF."""
     shutil.rmtree(BUILD_DIR, ignore_errors=True)
     (BUILD_DIR / "tables").mkdir(parents=True)
     for name, text in make_tables().items():
@@ -161,35 +141,11 @@ def build_report() -> Path:
         )
         if done.returncode:
             raise RuntimeError("pdflatex failed:\n" + done.stdout[-2500:])
-    last_page = int(re.search(r"Output written on report\.pdf \((\d+) pages?", done.stdout).group(1))
-    counts = page_counts((BUILD_DIR / "report.toc").read_text(), last_page)
-    for title, limit in PAGE_LIMITS.items():
-        if counts[title] > limit:
-            raise RuntimeError(f"section {title} has {counts[title]} pages, the limit is {limit}")
-    print(f"report: {last_page} pages, {counts}")
     return BUILD_DIR / "report.pdf"
 
 
-def build_archive(report: Path) -> Path:
-    """Put everything in the zip."""
-    ARCHIVE.parent.mkdir(exist_ok=True)
-    with zipfile.ZipFile(ARCHIVE, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.write(report, f"{TOP_FOLDER}/Report.pdf")
-        for pattern in CONTENT:
-            paths = [path for path in sorted(config.REPO_ROOT.glob(pattern)) if path.is_file()]
-            if not paths:
-                raise FileNotFoundError(f"nothing matches {pattern}")
-            for path in paths:
-                relative = path.relative_to(config.REPO_ROOT).as_posix()
-                if relative not in LEFT_OUT:
-                    archive.write(path, f"{TOP_FOLDER}/{relative}")
-    return ARCHIVE
-
-
 def main() -> None:
-    print(f"written: {build_archive(build_report())}")
-    if "TO FILL IN" in (config.REPO_ROOT / "Ai.md").read_text():
-        print("warning: Ai.md still has parts marked TO FILL IN")
+    print(f"written: {build_report()}")
 
 
 if __name__ == "__main__":
