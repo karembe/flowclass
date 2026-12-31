@@ -1,124 +1,193 @@
+<div align="center">
+
 # flowclass
 
-Supervised classification of network flows (NFStream + scikit-learn) to detect cyber attacks.
+### Finds cyber attacks in a network capture from the shape of its flows, without reading the packet contents
 
-## Install
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
+![NFStream](https://img.shields.io/badge/NFStream-6.6-2A78D6)
+[![License](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)](LICENSE)
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/).
+</div>
 
-```bash
-UV_CACHE_DIR=.uv-cache uv sync --locked
-```
+flowclass turns a `pcap` file into flows, gives each flow an attack score with a trained Random Forest, and lists the
+suspicious ones. The trained model is in the repository, so it works right after the install.
 
-## Test
+It is also a complete experiment: 91 million packets, 994,117 labelled flows, four classifiers compared, and a test
+set that was used once. Every number below comes from the files in [`results`](results).
 
-```bash
-UV_CACHE_DIR=.uv-cache uv run --locked pytest -q
-```
+## Contents
 
-Set `FLOWCLASS_REQUIRE_DATA=1` to also require `DATASET.zip` and, once `results/dataset_audit.json` exists, the tables
-made by `python -m flowclass.build`. Without it, the tests on real data are skipped when these files are absent.
+- [Quick start](#quick-start)
+- [Results](#results)
+- [Can you trust these numbers?](#can-you-trust-these-numbers)
+- [How it works](#how-it-works)
+- [Data](#data)
+- [Project layout](#project-layout)
+- [Tests](#tests)
+- [Limits](#limits)
+- [Authors and license](#authors-and-license)
 
-## Extract the flows
+## Quick start
 
-Place `DATASET.zip` at the root of the repository, then run:
-
-```bash
-UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.extract
-```
-
-Captures are unpacked one at a time and deleted after use. Finished traces are reused on the next run.
-
-- `--traces 1,6`: only these traces
-- `--max-mb 100`: only the first 100 MB of each trace, kept in a separate `samples` folder
-- `--force`: rebuild finished traces
-
-A finished file is never deleted, only replaced by a complete new version. The `flows` folder can therefore hold
-files that are no longer valid. Always get the files from `flowclass.extract.current_flow_files`, never by listing
-the folder: it returns only the files that match the archive and the settings, and names the traces to extract again. A
-SHA-256 checksum stored in each file is verified on every use, so a file with damaged rows is never returned.
-
-## Label the flows
-
-After the extraction, run:
+You need Linux, at least 2 CPU cores and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.label
+git clone https://github.com/karembe/flowclass.git
+cd flowclass
+uv sync --locked
+uv run flowclass scan capture.pcap
 ```
 
-It accepts the same `--traces` and `--max-mb` options and prints the counts. A flow is an attack (label 1) when a
-`TRAIN.gt` row has the same 5-tuple, in either direction, and their time intervals overlap. A row that overlaps no flow
-may use a 1 second tolerance. `TRAIN.gt` only lists attacks, so label 0 means "not listed": these flows are unverified
-negatives.
+Output on a 1 GB capture of the dataset (about 20 seconds on an Intel i7-11850H):
 
-For samples, use the same options for extraction and labelling.
-
-```sh
-UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.extract --traces 1 --max-mb 100
-UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.label --traces 1 --max-mb 100
+```text
+$ uv run flowclass scan trace.pcap --limit 4 --threshold 0.9
+ score       src_ip  src_port         dst_ip  dst_port  protocol application  packets  bytes
+   1.0 175.45.176.2     34347 149.171.126.10        80         6        HTTP      260 288603
+   1.0 175.45.176.1     21975 149.171.126.10        25         6        SMTP       54  23962
+   1.0 175.45.176.2     65427 149.171.126.14        21         6 FTP_CONTROL       46   3620
+   1.0 175.45.176.0     34133 149.171.126.19        25         6        SMTP       64  35745
+... and 670 more, use --limit or --format csv
+23019 flows, 674 alerts above 0.9
 ```
 
-With `--traces` or `--max-mb`, the match rate counts only rows fully covered by packet timestamps,
-including packets that produce no flow. A clipped row can still label a flow. On the 100 MB trace 1
-sample, 63 of 63 covered rows matched (100%). One more row ends past the sample boundary. The result
-was 64 exact flows, 0 tolerance-only flows and 0 ambiguous flows.
+| Option | Effect |
+|---|---|
+| `--threshold 0.9` | fewer alerts, more of them correct (default: 0.5) |
+| `--format csv` or `json` | output for another program, with the start time of each flow |
+| `--all` | every flow with its score, not only the alerts |
+| `--output alerts.csv` | write to a file |
 
-To inspect individual flows in Python, call `flowclass.label.run(archive_path, cache_root, [1], max_mb=100)`.
-In the returned `flows` table, use `flow_id` to join back to the extracted data. Check `refused_neighbour`
-for negatives excluded by the overlap rule and `unlabelled_attacker` for negatives with an endpoint in
-the attacker network. The latter compares the flow start with the last attack end time.
-The `unmatched_rows` table includes every unmatched row. Filter it by `inside_coverage` to inspect
-only the misses that affected the rate.
+It reads `pcap` and `pcapng` files captured on Ethernet, on Linux `any` interfaces, or as raw IP.
 
-## Build the dataset
+## Results
 
-One command extracts, labels, splits and computes the fan features of the 51 distinct traces:
+General models on the 20% test set, for the period where the attacks are annotated (33,324 flows, 1,587 attacks):
+
+| Model | Precision | Recall | F1 | False positive rate | PR AUC |
+|---|---:|---:|---:|---:|---:|
+| **Random Forest** (the published model) | **0.878** | 0.893 | **0.886** | **0.6%** | **0.961** |
+| Multinomial Naive Bayes | 0.634 | **0.989** | 0.773 | 2.9% | 0.669 |
+
+Models trained on HTTP only, the application with the most attacks:
+
+| Model | Precision | Recall | F1 | False positive rate | PR AUC |
+|---|---:|---:|---:|---:|---:|
+| **Random Forest** | **0.907** | 0.872 | **0.889** | **1.3%** | **0.969** |
+| MLP | 0.858 | 0.846 | 0.852 | 2.1% | 0.946 |
+| k-NN | 0.884 | 0.819 | 0.851 | 1.6% | 0.938 |
+| Multinomial Naive Bayes | 0.692 | **0.988** | 0.814 | 6.6% | 0.768 |
+
+![ROC curves on the test set](results/figures/roc_curves.png)
+
+What we learned:
+
+- **One general model is enough.** On HTTP, FTP, SMTP and IMAP, its F1 is within 0.006 of a model trained on that
+  application alone.
+- **Fan-in and fan-out matter most.** Without them, F1 falls from 0.880 to 0.860 for Random Forest and from 0.764 to
+  0.689 for Naive Bayes (cross validation).
+- **Accuracy is useless here.** Only 0.8% of the flows are attacks, so a program that never raises an alert is right
+  99.2% of the time.
+
+Cross validation, ablation, SSH, DNS and the other applications are in [`results`](results) and in the
+[report](report/report.tex).
+
+## Can you trust these numbers?
+
+They are honest for this dataset. They do not predict what happens on your network.
+
+- **No leakage by design.** Flows of the same connection stay in the same part of the split. Fan features only count
+  training flows as history. The code refuses to give a test flow during cross validation.
+- **Every packet is accounted for.** The build stops if a packet is neither in a flow nor in a known category.
+- **The model partly recognises the laboratory.** All of its 196 false alarms on the test set come from the attacker
+  network, and none from the 30,185 flows of normal machines. Some may be real attacks missing from the labels. Inside
+  the attacker network alone its ROC AUC is still 0.961, so it learned more than an address range.
+
+## How it works
+
+```mermaid
+flowchart LR
+    pcap([pcap / pcapng]) --> flows["Flows<br/>NFStream"]
+    flows --> features["61 features<br/>volume, sizes, timing,<br/>TCP flags, fan-in / fan-out"]
+    features --> model["Random Forest<br/>200 trees"]
+    model --> alerts([Scored alerts])
+
+    truth([Ground truth]) --> labels[Labels]
+    flows --> labels
+    labels --> split["80/20 split<br/>and five folds"]
+    split --> compare["Compare four models"]
+    compare -->|best settings| model
+```
+
+A flow groups the packets exchanged by two machines on the same ports. flowclass describes it with 57 values from
+NFStream and four fan features: how many addresses each machine contacted, and was contacted by, during the last 60
+seconds. Addresses, ports, dates and application names are shown in the output but never given to the model.
+
+The published model learned from Linux cooked captures. Other captures are rewritten in that format before the
+extraction, so packet sizes keep the same meaning. On a 1 GB capture of 23,019 flows converted to Ethernet and back,
+all the NFStream features are identical.
+
+## Data
+
+The captures match the public [UNSW-NB15](https://research.unsw.edu.au/projects/unsw-nb15-dataset) dataset, made in a
+laboratory with a traffic generator. We used 51 distinct captures and a list of 7,931 attack records (`TRAIN.gt`)
+provided by our course. This archive (`DATASET.zip`, 11.3 GB) is not redistributed here.
+
+You do not need it to scan captures or to run the tests. You need it to rebuild the results: see the
+[pipeline reference](docs/PIPELINE.md).
+
+## Project layout
+
+```text
+flowclass/          the Python package
+  detect.py         the scan and train commands
+  convert.py        rewrites other captures in the training format
+  packets.py        independent packet counter that checks NFStream
+  extract.py        pcap to flows
+  label.py          flows matched with the ground truth
+  splits.py fan.py  leak-free split and fan features
+  build.py          all the data steps in one command
+  models.py         the four classifiers and their settings
+  experiments.py    cross validation, ablation, final test
+  figures.py        curves and error study
+  report.py         builds the PDF report
+models/             the trained Random Forest and its card
+results/            measured results and figures
+report/             LaTeX source of the report
+docs/PIPELINE.md    how to rebuild everything
+tests/              automatic tests
+```
+
+## Tests
 
 ```bash
-UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.build
+uv run --locked pytest -q
 ```
 
-It writes `flows.parquet`, `splits.parquet` and `fan_views.parquet` in the cache folder, and the measured audit in
-`results/dataset_audit.json`. The next run reuses the extracted traces. The build stops if a packet is unexplained or
-if a memory or disk limit is passed.
+They run on small captures generated with known content. With fewer than 4 CPU cores, set
+`FLOWCLASS_NFSTREAM_WORKERS=1` first.
 
-- `--sample`: only the first 100 MB of traces 1 and 6, for a quick try. `--sample 50 --traces 2,3` changes both.
-  The tables and the audit of a sample stay in its own `samples` folder
-- `--force`: extract the traces again
+## Limits
 
-The three tables carry the same build id, computed from their inputs and their content. Load them with
-`flowclass.build.open_build()`: it refuses damaged, outdated or mixed tables. In the audit, `full` is every flow and
-`covered` is the flows that start before the last annotation of `TRAIN.gt`. Peak memory adds the resident memory of all
-the processes, so memory shared between them is counted more than once.
+- **This is a research project, not a production IDS.** It was never tested on another dataset or on a real network.
+- Training and test flows come from the same days and the same attack campaign. New attacks would be harder.
+- `TRAIN.gt` only lists attacks. The other flows are "not listed", not proven normal.
+- SSH, DNS and ICMP have too few attacks to conclude anything about them.
+- It reads finished capture files, not live traffic.
+- The model is a `joblib` file, a format that can run code when loaded. flowclass checks its SHA-256 against the card
+  next to it, which detects a damaged file, not a malicious pair. Only use `--model` with files you trust.
 
-## Run the experiments
+## Authors and license
 
-After the build, run these steps in this order:
+Abdelkrim Bellagnech and Achraf Achemlal, ENSIBS, December 2026. Supervised flow classification project of the IA&DI
+course by P-F. Marteau.
 
-```bash
-UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.experiments cv
-UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.experiments ablation
-UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.experiments test
-UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.figures
-```
+Copyright (C) 2026 Abdelkrim Bellagnech and Achraf Achemlal. Released under the
+[GNU General Public License v3.0 or later](LICENSE): you can use, study, change and share it, and any version you
+distribute must stay under the same license with its source code.
 
-- `cv` compares k-NN, Naive Bayes, Random Forest and the MLP on the five folds and chooses their settings
-- `ablation` removes one group of features at a time
-- `test` trains on the 80% and measures once on the 20% test set
-- `figures` draws the curves and studies the errors
-
-`--jobs 8` gives more processor cores to an `experiments` step. The results are written in `results`.
-
-## Build the report and the zip
-
-```bash
-UV_CACHE_DIR=.uv-cache uv run --locked python -m flowclass.deliver
-```
-
-It needs `pdflatex`. The tables of the report are written from the files in `results`. The build stops if a section
-is longer than the assignment allows. The zip is written in `dist`.
-
-## Configuration
-
-Paths and parameters are in `flowclass/config.py`.
-The cache folder defaults to `.hq/data` and can be changed with `FLOWCLASS_CACHE_DIR`.
+The license covers our code and model. The dataset keeps the terms of its authors. If you use it, cite N. Moustafa and
+J. Slay, *UNSW-NB15: a comprehensive data set for network intrusion detection systems*, MilCIS 2015,
+[doi:10.1109/MilCIS.2015.7348942](https://doi.org/10.1109/MilCIS.2015.7348942).
