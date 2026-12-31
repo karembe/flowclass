@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from flowclass import config, dataset, extract, label, splits
+from flowclass import config, dataset, label, splits
 
 VIEWS = (splits.HOLDOUT, *splits.FOLDS)
 MEASURE_COLUMNS = dataset.VOLUME_FEATURES + dataset.STATISTIC_FEATURES + dataset.FLAG_FEATURES
@@ -87,6 +87,15 @@ def fan_views(
             values[fold == splits.HOLDOUT] = np.nan
         views[view] = pd.DataFrame(values, index=flows.index, columns=list(dataset.FAN_FEATURES))
     return views
+
+
+def capture_fan(flows: pd.DataFrame, window_seconds: float = config.FAN_WINDOW_SECONDS) -> pd.DataFrame:
+    """Compute the fan features of a new capture, where every flow is visible."""
+    codes, _ = pd.factorize(pd.concat([flows["src_ip"], flows["dst_ip"]], ignore_index=True))
+    source, destination = np.split(codes.astype(np.int64), 2)
+    start = flows[label.FLOW_TIMES[0]].to_numpy(dtype=np.int64)
+    values = fan_counts(source, destination, start, np.ones(len(flows), dtype=bool), _window_milliseconds(window_seconds))
+    return pd.DataFrame(values.astype(np.float64), index=flows.index, columns=list(dataset.FAN_FEATURES))
 
 
 @dataclass(frozen=True)

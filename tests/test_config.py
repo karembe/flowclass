@@ -3,7 +3,7 @@
 from flowclass import config
 
 
-def test_assignment_parameters():
+def test_default_parameters():
     assert config.IDLE_TIMEOUT == 60
     assert config.ACTIVE_TIMEOUT == 120
     assert config.FAN_WINDOW_SECONDS == 60
@@ -12,12 +12,12 @@ def test_assignment_parameters():
     assert config.MEMORY_LIMIT_BYTES == 8 * 1024**3
 
 
-def test_cache_defaults_to_hq_data(monkeypatch):
+def test_cache_defaults_to_the_data_folder(monkeypatch):
     monkeypatch.delenv("FLOWCLASS_CACHE_DIR", raising=False)
     import importlib
 
     reloaded = importlib.reload(config)
-    assert reloaded.CACHE_DIR == reloaded.REPO_ROOT / ".hq" / "data"
+    assert reloaded.CACHE_DIR == reloaded.REPO_ROOT / "data"
     importlib.reload(config)
 
 

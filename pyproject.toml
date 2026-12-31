@@ -8,6 +8,10 @@ version = "0.1.0"
 description = "Supervised flow classification of cyber attacks with NFStream and scikit-learn"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Abdelkrim Bellagnech" }, { name = "Achraf Achemlal" }]
+keywords = ["intrusion-detection", "network-flows", "nfstream", "scikit-learn", "machine-learning", "pcap"]
 dependencies = [
     "nfstream==6.6.0",
     "scikit-learn",
@@ -16,7 +20,11 @@ dependencies = [
     "pyarrow",
     "matplotlib",
     "psutil",
+    "joblib",
 ]
+
+[project.scripts]
+flowclass = "flowclass.detect:main"
 
 [dependency-groups]
 dev = [

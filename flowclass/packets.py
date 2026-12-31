@@ -82,9 +82,9 @@ class CaptureSummary:
         return sum(self.counts[name] for name in FLOW_CATEGORIES)
 
 
-def _check_link_type(link_type: int) -> None:
-    if link_type != LINKTYPE_LINUX_SLL:
-        raise CaptureError(f"unsupported link type {link_type}, expected {LINKTYPE_LINUX_SLL}")
+def _check_link_type(link_type: int, expected: int) -> None:
+    if link_type != expected:
+        raise CaptureError(f"unsupported link type {link_type}, expected {expected}")
 
 
 def _check_captured_length(length: int, offset: int) -> None:
@@ -99,12 +99,12 @@ def _to_milliseconds(units: int, per_second: int) -> Milliseconds:
     return down + (rest > 0), down
 
 
-def _classic_records(data, order: str) -> Iterator[Record]:
+def _classic_records(data, order: str, link_type: int) -> Iterator[Record]:
     """Read a classic pcap file."""
     size = len(data)
     if size < PCAP_HEADER_SIZE:
         return
-    _check_link_type(struct.unpack_from(order + "I", data, 20)[0])
+    _check_link_type(struct.unpack_from(order + "I", data, 20)[0], link_type)
     # Nanoseconds or microseconds
     per_second = 1_000_000_000 if struct.unpack_from(order + "I", data)[0] == 0xA1B23C4D else 1_000_000
     yield PCAP_HEADER_SIZE, None, 0, None
@@ -138,7 +138,7 @@ def _interface_clock(data, start: int, end: int, order: str) -> tuple[int, int]:
     return per_second, offset_seconds
 
 
-def _pcapng_records(data) -> Iterator[Record]:
+def _pcapng_records(data, expected_link_type: int) -> Iterator[Record]:
     """Read a pcapng file."""
     size = len(data)
     offset = 0
@@ -167,7 +167,7 @@ def _pcapng_records(data) -> Iterator[Record]:
             pass
         elif block_type == PCAPNG_INTERFACE:
             link_type, snap_length = struct.unpack_from(order + "H2xI", data, offset + 8)
-            _check_link_type(link_type)
+            _check_link_type(link_type, expected_link_type)
             # Zero means no limit
             snap_lengths.append(snap_length or MAX_CAPTURED_LENGTH)
             clocks.append(_interface_clock(data, offset + 16, end - 4, order))
@@ -192,13 +192,13 @@ def _pcapng_records(data) -> Iterator[Record]:
         offset = end
 
 
-def iter_records(data) -> Iterator[Record]:
+def iter_records(data, link_type: int = LINKTYPE_LINUX_SLL) -> Iterator[Record]:
     """Read all the packets of a capture."""
     magic = bytes(data[:4])
     if magic in PCAP_MAGICS:
-        return _classic_records(data, PCAP_MAGICS[magic])
+        return _classic_records(data, PCAP_MAGICS[magic], link_type)
     if magic == PCAPNG_MAGIC:
-        return _pcapng_records(data)
+        return _pcapng_records(data, link_type)
     raise CaptureError(f"unknown capture format, magic number {magic.hex()}")
 
 

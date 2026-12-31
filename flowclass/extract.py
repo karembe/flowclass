@@ -311,17 +311,17 @@ class _WorkerContext(ForkContext):
         return worker
 
 
-def read_flows(capture: Path) -> Iterator[tuple]:
+def read_flows(capture: Path, workers: int = config.NFSTREAM_WORKERS) -> Iterator[tuple]:
     """Run NFStream and return the flows one by one."""
     # NFStream limits us to two cores, so we restore them at the end
     affinity = os.sched_getaffinity(0)
     context = _WorkerContext()
     try:
-        streamer = NFStreamer(source=str(capture), **NFSTREAM_SETTINGS)
-        if streamer.n_meters != config.NFSTREAM_WORKERS:
+        streamer = NFStreamer(source=str(capture), **NFSTREAM_SETTINGS | {"n_meters": workers})
+        if streamer.n_meters != workers:
             raise RuntimeError(
-                f"{config.NFSTREAM_WORKERS} NFStream workers need {config.NFSTREAM_WORKERS + 1} CPU cores; "
-                "lower NFSTREAM_WORKERS in flowclass/config.py"
+                f"{workers} NFStream workers need {workers + 1} CPU cores; "
+                "lower FLOWCLASS_NFSTREAM_WORKERS"
             )
         # NFStream has no public option for this
         streamer._mp_context = context

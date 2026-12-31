@@ -1,7 +1,8 @@
-# Large private dataset: never committed
+# Dataset and tables built from it
 DATASET.zip
+/data/
 
-# Local work folder and assistant files: never committed
+# Local assistant files
 .hq/
 CLAUDE.md
 .claude/

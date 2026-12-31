@@ -92,6 +92,7 @@ name = "flowclass"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "joblib" },
     { name = "matplotlib" },
     { name = "nfstream" },
     { name = "numpy" },
@@ -108,6 +109,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "joblib" },
     { name = "matplotlib" },
     { name = "nfstream", specifier = "==6.6.0" },
     { name = "numpy" },

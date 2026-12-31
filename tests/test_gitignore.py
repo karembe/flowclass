@@ -7,7 +7,7 @@ import pytest
 
 from flowclass import config
 
-PATHS = ["DATASET.zip", ".hq/x", "CLAUDE.md", ".claude/x", ".uv-cache/x"]
+PATHS = ["DATASET.zip", "data/x", "CLAUDE.md", ".claude/x", ".uv-cache/x"]
 
 
 def _check_ignore(repo: Path, path: str) -> str:

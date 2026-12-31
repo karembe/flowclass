@@ -9,15 +9,18 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DATASET_ZIP = REPO_ROOT / "DATASET.zip"
 
 # We save the intermediate results here
-CACHE_DIR = Path(os.environ.get("FLOWCLASS_CACHE_DIR", REPO_ROOT / ".hq" / "data"))
+CACHE_DIR = Path(os.environ.get("FLOWCLASS_CACHE_DIR", REPO_ROOT / "data"))
 
-# Timeouts given in the assignment, in seconds
+# NFStream timeouts, in seconds
 IDLE_TIMEOUT = 60
 ACTIVE_TIMEOUT = 120
 
 # Our measured results
 RESULTS_DIR = REPO_ROOT / "results"
 DATASET_AUDIT = RESULTS_DIR / "dataset_audit.json"
+
+# The trained detector used by the scanner
+MODEL_FILE = REPO_ROOT / "models" / "random_forest.joblib"
 
 # Small sample to try the build quickly
 SAMPLE_TRACES = (1, 6)
@@ -36,8 +39,8 @@ ATTACKER_NETWORK = "175.45.176.0/24"
 DISK_BUDGET_BYTES = 25 * 1024**3
 MEMORY_LIMIT_BYTES = 8 * 1024**3
 
-# We always use 3 workers, because another number can change some application names
-NFSTREAM_WORKERS = 3
+# We use 3 workers for every published result, because another number can change some application names
+NFSTREAM_WORKERS = int(os.environ.get("FLOWCLASS_NFSTREAM_WORKERS", "3"))
 
 # We write the flows to disk in groups of this size
 FLOW_BATCH_ROWS = 20_000
