@@ -1,0 +1,3124 @@
+{
+ "build_id": "a79d818e68f42752",
+ "traces": {
+  "processed": 51,
+  "skipped": [
+   {
+    "trace": 32,
+    "identical_to": 21
+   },
+   {
+    "trace": 52,
+    "identical_to": 21
+   }
+  ],
+  "sample_mb": null
+ },
+ "totals": {
+  "flows": 994117,
+  "packets": 91062438,
+  "packets_expected_in_flows": 91050026,
+  "packets_in_flows": 91050026,
+  "packets_unexplained": 0,
+  "packets_by_category": {
+   "ipv4": 91050006,
+   "ipv4_first_fragment": 20,
+   "ipv6": 0,
+   "ipv6_first_fragment": 0,
+   "ipv4_later_fragment": 153,
+   "ipv6_later_fragment": 0,
+   "arp": 12253,
+   "other_non_ip": 0,
+   "malformed": 6
+  }
+ },
+ "ground_truth": {
+  "ground_truth_rows": 7931,
+  "duplicate_rows_dropped": 8,
+  "rows_outside_coverage": 0,
+  "rows_counted": 7923,
+  "rows_matched": 7923,
+  "rows_matched_outside_coverage": 0,
+  "rows_unmatched_inside_coverage": 0,
+  "rows_unmatched": 0,
+  "match_rate": 1.0,
+  "attack_flows": 7937,
+  "exact_flows": 7898,
+  "tolerance_flows": 0,
+  "ambiguous_flows": 39,
+  "unverified_negative_flows": 986180,
+  "neighbour_flows_refused": 2,
+  "unlabelled_attacker_flows_before_last_time": 8169,
+  "unlabelled_attacker_flows_after_last_time": 21,
+  "rows_inside_packet_times": 7906,
+  "match_rate_inside_packet_times": 1.0,
+  "unmatched_reasons": {
+   "inside_packet_times": {
+    "same_addresses_and_ports_at_another_time": 0,
+    "addresses_and_ports_never_seen": 0
+   },
+   "outside_packet_times": {
+    "same_addresses_and_ports_at_another_time": 0,
+    "addresses_and_ports_never_seen": 0
+   }
+  }
+ },
+ "cutoff": {
+  "last_annotation_ms": 1421934439000,
+  "last_annotation_utc": "2015-01-22T13:47:19.000+00:00",
+  "covered_flows": 166620,
+  "later_flows": 827497,
+  "flows_across_the_cutoff": 31
+ },
+ "applications": {
+  "HTTP": {
+   "largest_group_flows": 4,
+   "covered": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 2466,
+      "benign": 16414,
+      "groups": 18804,
+      "attack_groups": 2455,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 1973,
+      "benign": 13131,
+      "groups": 15028,
+      "attack_groups": 1962,
+      "flow_ratio": 0.8,
+      "group_ratio": 0.7991916613486493
+     },
+     "test": {
+      "attacks": 493,
+      "benign": 3283,
+      "groups": 3776,
+      "attack_groups": 493,
+      "flow_ratio": 0.2,
+      "group_ratio": 0.20080833865135078,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 395,
+      "benign": 2627,
+      "groups": 3005,
+      "attack_groups": 392,
+      "flow_ratio": 0.20007944915254236,
+      "group_ratio": 0.19996007452754858,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 394,
+      "benign": 2626,
+      "groups": 3006,
+      "attack_groups": 392,
+      "flow_ratio": 0.1999470338983051,
+      "group_ratio": 0.2000266169816343,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 395,
+      "benign": 2626,
+      "groups": 3006,
+      "attack_groups": 393,
+      "flow_ratio": 0.20001324152542374,
+      "group_ratio": 0.2000266169816343,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 395,
+      "benign": 2626,
+      "groups": 3006,
+      "attack_groups": 393,
+      "flow_ratio": 0.20001324152542374,
+      "group_ratio": 0.2000266169816343,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 394,
+      "benign": 2626,
+      "groups": 3005,
+      "attack_groups": 392,
+      "flow_ratio": 0.1999470338983051,
+      "group_ratio": 0.19996007452754858,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   },
+   "full": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 2466,
+      "benign": 99953,
+      "groups": 101395,
+      "attack_groups": 2455,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 1973,
+      "benign": 79962,
+      "groups": 80911,
+      "attack_groups": 1962,
+      "flow_ratio": 0.799998047237329,
+      "group_ratio": 0.7979782040534543
+     },
+     "test": {
+      "attacks": 493,
+      "benign": 19991,
+      "groups": 20484,
+      "attack_groups": 493,
+      "flow_ratio": 0.200001952762671,
+      "group_ratio": 0.20202179594654568,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 395,
+      "benign": 15994,
+      "groups": 16183,
+      "attack_groups": 392,
+      "flow_ratio": 0.20002440959297005,
+      "group_ratio": 0.20000988740715106,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 394,
+      "benign": 15992,
+      "groups": 16182,
+      "attack_groups": 392,
+      "flow_ratio": 0.19998779520351498,
+      "group_ratio": 0.19999752814821223,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 395,
+      "benign": 15992,
+      "groups": 16182,
+      "attack_groups": 393,
+      "flow_ratio": 0.2,
+      "group_ratio": 0.19999752814821223,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 395,
+      "benign": 15992,
+      "groups": 16182,
+      "attack_groups": 393,
+      "flow_ratio": 0.2,
+      "group_ratio": 0.19999752814821223,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 394,
+      "benign": 15992,
+      "groups": 16182,
+      "attack_groups": 392,
+      "flow_ratio": 0.19998779520351498,
+      "group_ratio": 0.19999752814821223,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   }
+  },
+  "IMAP": {
+   "largest_group_flows": 2,
+   "covered": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 260,
+      "benign": 3794,
+      "groups": 4054,
+      "attack_groups": 260,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 208,
+      "benign": 3035,
+      "groups": 3243,
+      "attack_groups": 208,
+      "flow_ratio": 0.7999506660088801,
+      "group_ratio": 0.7999506660088801
+     },
+     "test": {
+      "attacks": 52,
+      "benign": 759,
+      "groups": 811,
+      "attack_groups": 52,
+      "flow_ratio": 0.20004933399111988,
+      "group_ratio": 0.20004933399111988,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 42,
+      "benign": 607,
+      "groups": 649,
+      "attack_groups": 42,
+      "flow_ratio": 0.20012334258402714,
+      "group_ratio": 0.20012334258402714,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 42,
+      "benign": 607,
+      "groups": 649,
+      "attack_groups": 42,
+      "flow_ratio": 0.20012334258402714,
+      "group_ratio": 0.20012334258402714,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 42,
+      "benign": 607,
+      "groups": 649,
+      "attack_groups": 42,
+      "flow_ratio": 0.20012334258402714,
+      "group_ratio": 0.20012334258402714,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 41,
+      "benign": 607,
+      "groups": 648,
+      "attack_groups": 41,
+      "flow_ratio": 0.1998149861239593,
+      "group_ratio": 0.1998149861239593,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 41,
+      "benign": 607,
+      "groups": 648,
+      "attack_groups": 41,
+      "flow_ratio": 0.1998149861239593,
+      "group_ratio": 0.1998149861239593,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   },
+   "full": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 260,
+      "benign": 24361,
+      "groups": 24547,
+      "attack_groups": 260,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 208,
+      "benign": 19489,
+      "groups": 19623,
+      "attack_groups": 208,
+      "flow_ratio": 0.8000081231469071,
+      "group_ratio": 0.7994052226341305
+     },
+     "test": {
+      "attacks": 52,
+      "benign": 4872,
+      "groups": 4924,
+      "attack_groups": 52,
+      "flow_ratio": 0.1999918768530929,
+      "group_ratio": 0.20059477736586956,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 42,
+      "benign": 3898,
+      "groups": 3925,
+      "attack_groups": 42,
+      "flow_ratio": 0.2000304614915977,
+      "group_ratio": 0.2000203842429802,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 42,
+      "benign": 3898,
+      "groups": 3925,
+      "attack_groups": 42,
+      "flow_ratio": 0.2000304614915977,
+      "group_ratio": 0.2000203842429802,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 42,
+      "benign": 3897,
+      "groups": 3925,
+      "attack_groups": 42,
+      "flow_ratio": 0.19997969233893487,
+      "group_ratio": 0.2000203842429802,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 41,
+      "benign": 3898,
+      "groups": 3924,
+      "attack_groups": 41,
+      "flow_ratio": 0.19997969233893487,
+      "group_ratio": 0.19996942363552975,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 41,
+      "benign": 3898,
+      "groups": 3924,
+      "attack_groups": 41,
+      "flow_ratio": 0.19997969233893487,
+      "group_ratio": 0.19996942363552975,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   }
+  },
+  "DNS": {
+   "largest_group_flows": 28,
+   "covered": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 70,
+      "benign": 29125,
+      "groups": 29021,
+      "attack_groups": 18,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 56,
+      "benign": 23300,
+      "groups": 23182,
+      "attack_groups": 4,
+      "flow_ratio": 0.8,
+      "group_ratio": 0.7988008683367217
+     },
+     "test": {
+      "attacks": 14,
+      "benign": 5825,
+      "groups": 5839,
+      "attack_groups": 14,
+      "flow_ratio": 0.2,
+      "group_ratio": 0.20119913166327832,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 0,
+      "benign": 4660,
+      "groups": 4630,
+      "attack_groups": 0,
+      "flow_ratio": 0.1995204658331906,
+      "group_ratio": 0.1997239237339315,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "recall": "no attacks",
+       "pr_auc": "no attacks",
+       "balanced_accuracy": "evaluation lacks a class",
+       "roc_auc": "evaluation lacks a class"
+      }
+     },
+     "fold_2": {
+      "attacks": 28,
+      "benign": 4660,
+      "groups": 4641,
+      "attack_groups": 1,
+      "flow_ratio": 0.2007193012502141,
+      "group_ratio": 0.20019842981623673,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 1,
+      "benign": 4660,
+      "groups": 4641,
+      "attack_groups": 1,
+      "flow_ratio": 0.19956328138379859,
+      "group_ratio": 0.20019842981623673,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 1,
+      "benign": 4660,
+      "groups": 4630,
+      "attack_groups": 1,
+      "flow_ratio": 0.19956328138379859,
+      "group_ratio": 0.1997239237339315,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 26,
+      "benign": 4660,
+      "groups": 4640,
+      "attack_groups": 1,
+      "flow_ratio": 0.2006336701489981,
+      "group_ratio": 0.20015529289966352,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   },
+   "full": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 70,
+      "benign": 186388,
+      "groups": 183645,
+      "attack_groups": 18,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 56,
+      "benign": 149110,
+      "groups": 146353,
+      "attack_groups": 4,
+      "flow_ratio": 0.7999978547447683,
+      "group_ratio": 0.7969343025946799
+     },
+     "test": {
+      "attacks": 14,
+      "benign": 37278,
+      "groups": 37292,
+      "attack_groups": 14,
+      "flow_ratio": 0.20000214525523174,
+      "group_ratio": 0.20306569740532004,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 0,
+      "benign": 29822,
+      "groups": 29264,
+      "attack_groups": 0,
+      "flow_ratio": 0.19992491586554575,
+      "group_ratio": 0.19995490355510306,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "recall": "no attacks",
+       "pr_auc": "no attacks",
+       "balanced_accuracy": "evaluation lacks a class",
+       "roc_auc": "evaluation lacks a class"
+      }
+     },
+     "fold_2": {
+      "attacks": 28,
+      "benign": 29822,
+      "groups": 29275,
+      "attack_groups": 1,
+      "flow_ratio": 0.20011262620168135,
+      "group_ratio": 0.20003006429659795,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 1,
+      "benign": 29822,
+      "groups": 29276,
+      "attack_groups": 1,
+      "flow_ratio": 0.19993161980612204,
+      "group_ratio": 0.2000368970912793,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 1,
+      "benign": 29822,
+      "groups": 29264,
+      "attack_groups": 1,
+      "flow_ratio": 0.19993161980612204,
+      "group_ratio": 0.19995490355510306,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 26,
+      "benign": 29822,
+      "groups": 29274,
+      "attack_groups": 1,
+      "flow_ratio": 0.2000992183205288,
+      "group_ratio": 0.2000232315019166,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   }
+  },
+  "SMTP": {
+   "largest_group_flows": 2,
+   "covered": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 746,
+      "benign": 6521,
+      "groups": 7263,
+      "attack_groups": 744,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 597,
+      "benign": 5217,
+      "groups": 5810,
+      "attack_groups": 595,
+      "flow_ratio": 0.8000550433466355,
+      "group_ratio": 0.7999449263389784
+     },
+     "test": {
+      "attacks": 149,
+      "benign": 1304,
+      "groups": 1453,
+      "attack_groups": 149,
+      "flow_ratio": 0.19994495665336454,
+      "group_ratio": 0.20005507366102163,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 120,
+      "benign": 1043,
+      "groups": 1163,
+      "attack_groups": 120,
+      "flow_ratio": 0.2000343997248022,
+      "group_ratio": 0.20017211703958693,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 119,
+      "benign": 1044,
+      "groups": 1162,
+      "attack_groups": 119,
+      "flow_ratio": 0.2000343997248022,
+      "group_ratio": 0.2,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 119,
+      "benign": 1043,
+      "groups": 1161,
+      "attack_groups": 118,
+      "flow_ratio": 0.1998624011007912,
+      "group_ratio": 0.1998278829604131,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 120,
+      "benign": 1044,
+      "groups": 1163,
+      "attack_groups": 119,
+      "flow_ratio": 0.2002063983488132,
+      "group_ratio": 0.20017211703958693,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 119,
+      "benign": 1043,
+      "groups": 1161,
+      "attack_groups": 119,
+      "flow_ratio": 0.1998624011007912,
+      "group_ratio": 0.1998278829604131,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   },
+   "full": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 746,
+      "benign": 41284,
+      "groups": 41880,
+      "attack_groups": 744,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 597,
+      "benign": 33027,
+      "groups": 33474,
+      "attack_groups": 595,
+      "flow_ratio": 0.8,
+      "group_ratio": 0.7992836676217765
+     },
+     "test": {
+      "attacks": 149,
+      "benign": 8257,
+      "groups": 8406,
+      "attack_groups": 149,
+      "flow_ratio": 0.2,
+      "group_ratio": 0.2007163323782235,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 120,
+      "benign": 6605,
+      "groups": 6696,
+      "attack_groups": 120,
+      "flow_ratio": 0.20000594813228645,
+      "group_ratio": 0.20003584871840832,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 119,
+      "benign": 6606,
+      "groups": 6695,
+      "attack_groups": 119,
+      "flow_ratio": 0.20000594813228645,
+      "group_ratio": 0.2000059747864014,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 119,
+      "benign": 6605,
+      "groups": 6693,
+      "attack_groups": 118,
+      "flow_ratio": 0.19997620747085415,
+      "group_ratio": 0.19994622692238753,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 120,
+      "benign": 6606,
+      "groups": 6696,
+      "attack_groups": 119,
+      "flow_ratio": 0.20003568879371877,
+      "group_ratio": 0.20003584871840832,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 119,
+      "benign": 6605,
+      "groups": 6694,
+      "attack_groups": 119,
+      "flow_ratio": 0.19997620747085415,
+      "group_ratio": 0.19997610085439446,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   }
+  },
+  "ICMP": {
+   "largest_group_flows": 31,
+   "covered": {
+    "trainable_folds": [],
+    "out_of_fold_scores_possible": false,
+    "parts": {
+     "all": {
+      "attacks": 0,
+      "benign": 51,
+      "groups": 21,
+      "attack_groups": 0,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 0,
+      "benign": 41,
+      "groups": 11,
+      "attack_groups": 0,
+      "flow_ratio": 0.803921568627451,
+      "group_ratio": 0.5238095238095238
+     },
+     "test": {
+      "attacks": 0,
+      "benign": 10,
+      "groups": 10,
+      "attack_groups": 0,
+      "flow_ratio": 0.19607843137254902,
+      "group_ratio": 0.47619047619047616,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     },
+     "fold_1": {
+      "attacks": 0,
+      "benign": 2,
+      "groups": 2,
+      "attack_groups": 0,
+      "flow_ratio": 0.04878048780487805,
+      "group_ratio": 0.18181818181818182,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     },
+     "fold_2": {
+      "attacks": 0,
+      "benign": 2,
+      "groups": 2,
+      "attack_groups": 0,
+      "flow_ratio": 0.04878048780487805,
+      "group_ratio": 0.18181818181818182,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     },
+     "fold_3": {
+      "attacks": 0,
+      "benign": 3,
+      "groups": 3,
+      "attack_groups": 0,
+      "flow_ratio": 0.07317073170731707,
+      "group_ratio": 0.2727272727272727,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     },
+     "fold_4": {
+      "attacks": 0,
+      "benign": 3,
+      "groups": 3,
+      "attack_groups": 0,
+      "flow_ratio": 0.07317073170731707,
+      "group_ratio": 0.2727272727272727,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     },
+     "fold_5": {
+      "attacks": 0,
+      "benign": 31,
+      "groups": 1,
+      "attack_groups": 0,
+      "flow_ratio": 0.7560975609756098,
+      "group_ratio": 0.09090909090909091,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     }
+    }
+   },
+   "full": {
+    "trainable_folds": [],
+    "out_of_fold_scores_possible": false,
+    "parts": {
+     "all": {
+      "attacks": 0,
+      "benign": 51,
+      "groups": 21,
+      "attack_groups": 0,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 0,
+      "benign": 41,
+      "groups": 11,
+      "attack_groups": 0,
+      "flow_ratio": 0.803921568627451,
+      "group_ratio": 0.5238095238095238
+     },
+     "test": {
+      "attacks": 0,
+      "benign": 10,
+      "groups": 10,
+      "attack_groups": 0,
+      "flow_ratio": 0.19607843137254902,
+      "group_ratio": 0.47619047619047616,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     },
+     "fold_1": {
+      "attacks": 0,
+      "benign": 2,
+      "groups": 2,
+      "attack_groups": 0,
+      "flow_ratio": 0.04878048780487805,
+      "group_ratio": 0.18181818181818182,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     },
+     "fold_2": {
+      "attacks": 0,
+      "benign": 2,
+      "groups": 2,
+      "attack_groups": 0,
+      "flow_ratio": 0.04878048780487805,
+      "group_ratio": 0.18181818181818182,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     },
+     "fold_3": {
+      "attacks": 0,
+      "benign": 3,
+      "groups": 3,
+      "attack_groups": 0,
+      "flow_ratio": 0.07317073170731707,
+      "group_ratio": 0.2727272727272727,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     },
+     "fold_4": {
+      "attacks": 0,
+      "benign": 3,
+      "groups": 3,
+      "attack_groups": 0,
+      "flow_ratio": 0.07317073170731707,
+      "group_ratio": 0.2727272727272727,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     },
+     "fold_5": {
+      "attacks": 0,
+      "benign": 31,
+      "groups": 1,
+      "attack_groups": 0,
+      "flow_ratio": 0.7560975609756098,
+      "group_ratio": 0.09090909090909091,
+      "training_has_both_classes": false,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "accuracy": "training lacks a class",
+       "precision": "training lacks a class",
+       "recall": "training lacks a class",
+       "specificity": "training lacks a class",
+       "fpr": "training lacks a class",
+       "f1": "training lacks a class",
+       "balanced_accuracy": "training lacks a class",
+       "roc_auc": "training lacks a class",
+       "pr_auc": "training lacks a class"
+      }
+     }
+    }
+   }
+  },
+  "SSH": {
+   "largest_group_flows": 2,
+   "covered": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 3,
+      "benign": 4464,
+      "groups": 4466,
+      "attack_groups": 3,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 2,
+      "benign": 3571,
+      "groups": 3572,
+      "attack_groups": 2,
+      "flow_ratio": 0.7998656816655474,
+      "group_ratio": 0.799820868786386
+     },
+     "test": {
+      "attacks": 1,
+      "benign": 893,
+      "groups": 894,
+      "attack_groups": 1,
+      "flow_ratio": 0.20013431833445267,
+      "group_ratio": 0.20017913121361397,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 1,
+      "benign": 714,
+      "groups": 715,
+      "attack_groups": 1,
+      "flow_ratio": 0.20011195074167365,
+      "group_ratio": 0.20016797312430012,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 1,
+      "benign": 714,
+      "groups": 714,
+      "attack_groups": 1,
+      "flow_ratio": 0.20011195074167365,
+      "group_ratio": 0.19988801791713326,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 0,
+      "benign": 714,
+      "groups": 714,
+      "attack_groups": 0,
+      "flow_ratio": 0.1998320738874895,
+      "group_ratio": 0.19988801791713326,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "recall": "no attacks",
+       "pr_auc": "no attacks",
+       "balanced_accuracy": "evaluation lacks a class",
+       "roc_auc": "evaluation lacks a class"
+      }
+     },
+     "fold_4": {
+      "attacks": 0,
+      "benign": 714,
+      "groups": 714,
+      "attack_groups": 0,
+      "flow_ratio": 0.1998320738874895,
+      "group_ratio": 0.19988801791713326,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "recall": "no attacks",
+       "pr_auc": "no attacks",
+       "balanced_accuracy": "evaluation lacks a class",
+       "roc_auc": "evaluation lacks a class"
+      }
+     },
+     "fold_5": {
+      "attacks": 0,
+      "benign": 715,
+      "groups": 715,
+      "attack_groups": 0,
+      "flow_ratio": 0.20011195074167365,
+      "group_ratio": 0.20016797312430012,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "recall": "no attacks",
+       "pr_auc": "no attacks",
+       "balanced_accuracy": "evaluation lacks a class",
+       "roc_auc": "evaluation lacks a class"
+      }
+     }
+    }
+   },
+   "full": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 3,
+      "benign": 25142,
+      "groups": 25060,
+      "attack_groups": 3,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 2,
+      "benign": 20113,
+      "groups": 20030,
+      "attack_groups": 2,
+      "flow_ratio": 0.7999602306621595,
+      "group_ratio": 0.7992817238627294
+     },
+     "test": {
+      "attacks": 1,
+      "benign": 5029,
+      "groups": 5030,
+      "attack_groups": 1,
+      "flow_ratio": 0.2000397693378405,
+      "group_ratio": 0.20071827613727056,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 1,
+      "benign": 4022,
+      "groups": 4006,
+      "attack_groups": 1,
+      "flow_ratio": 0.2,
+      "group_ratio": 0.2,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 1,
+      "benign": 4023,
+      "groups": 4007,
+      "attack_groups": 1,
+      "flow_ratio": 0.20004971414367387,
+      "group_ratio": 0.2000499251123315,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 0,
+      "benign": 4022,
+      "groups": 4005,
+      "attack_groups": 0,
+      "flow_ratio": 0.19995028585632613,
+      "group_ratio": 0.1999500748876685,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "recall": "no attacks",
+       "pr_auc": "no attacks",
+       "balanced_accuracy": "evaluation lacks a class",
+       "roc_auc": "evaluation lacks a class"
+      }
+     },
+     "fold_4": {
+      "attacks": 0,
+      "benign": 4023,
+      "groups": 4006,
+      "attack_groups": 0,
+      "flow_ratio": 0.2,
+      "group_ratio": 0.2,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "recall": "no attacks",
+       "pr_auc": "no attacks",
+       "balanced_accuracy": "evaluation lacks a class",
+       "roc_auc": "evaluation lacks a class"
+      }
+     },
+     "fold_5": {
+      "attacks": 0,
+      "benign": 4023,
+      "groups": 4006,
+      "attack_groups": 0,
+      "flow_ratio": 0.2,
+      "group_ratio": 0.2,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": false,
+      "undefined_metrics": {
+       "recall": "no attacks",
+       "pr_auc": "no attacks",
+       "balanced_accuracy": "evaluation lacks a class",
+       "roc_auc": "evaluation lacks a class"
+      }
+     }
+    }
+   }
+  },
+  "FTP": {
+   "largest_group_flows": 2,
+   "covered": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 486,
+      "benign": 909,
+      "groups": 1391,
+      "attack_groups": 482,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 389,
+      "benign": 727,
+      "groups": 1112,
+      "attack_groups": 385,
+      "flow_ratio": 0.8,
+      "group_ratio": 0.7994248741912293
+     },
+     "test": {
+      "attacks": 97,
+      "benign": 182,
+      "groups": 279,
+      "attack_groups": 97,
+      "flow_ratio": 0.2,
+      "group_ratio": 0.20057512580877068,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 78,
+      "benign": 146,
+      "groups": 223,
+      "attack_groups": 77,
+      "flow_ratio": 0.2007168458781362,
+      "group_ratio": 0.20053956834532374,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 78,
+      "benign": 146,
+      "groups": 223,
+      "attack_groups": 77,
+      "flow_ratio": 0.2007168458781362,
+      "group_ratio": 0.20053956834532374,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 77,
+      "benign": 145,
+      "groups": 222,
+      "attack_groups": 77,
+      "flow_ratio": 0.1989247311827957,
+      "group_ratio": 0.19964028776978418,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 78,
+      "benign": 145,
+      "groups": 222,
+      "attack_groups": 77,
+      "flow_ratio": 0.19982078853046595,
+      "group_ratio": 0.19964028776978418,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 78,
+      "benign": 145,
+      "groups": 222,
+      "attack_groups": 77,
+      "flow_ratio": 0.19982078853046595,
+      "group_ratio": 0.19964028776978418,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   },
+   "full": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 486,
+      "benign": 5373,
+      "groups": 5855,
+      "attack_groups": 482,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 389,
+      "benign": 4298,
+      "groups": 4683,
+      "attack_groups": 385,
+      "flow_ratio": 0.7999658644819935,
+      "group_ratio": 0.7998292058070026
+     },
+     "test": {
+      "attacks": 97,
+      "benign": 1075,
+      "groups": 1172,
+      "attack_groups": 97,
+      "flow_ratio": 0.20003413551800647,
+      "group_ratio": 0.20017079419299744,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 78,
+      "benign": 860,
+      "groups": 937,
+      "attack_groups": 77,
+      "flow_ratio": 0.20012801365478985,
+      "group_ratio": 0.2000854153320521,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 78,
+      "benign": 860,
+      "groups": 937,
+      "attack_groups": 77,
+      "flow_ratio": 0.20012801365478985,
+      "group_ratio": 0.2000854153320521,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 77,
+      "benign": 859,
+      "groups": 936,
+      "attack_groups": 77,
+      "flow_ratio": 0.19970130147215703,
+      "group_ratio": 0.19987187700192185,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 78,
+      "benign": 860,
+      "groups": 937,
+      "attack_groups": 77,
+      "flow_ratio": 0.20012801365478985,
+      "group_ratio": 0.2000854153320521,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 78,
+      "benign": 859,
+      "groups": 936,
+      "attack_groups": 77,
+      "flow_ratio": 0.19991465756347343,
+      "group_ratio": 0.19987187700192185,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   }
+  },
+  "OTHER": {
+   "largest_group_flows": 245,
+   "covered": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 3906,
+      "benign": 97405,
+      "groups": 100653,
+      "attack_groups": 3817,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 3125,
+      "benign": 77924,
+      "groups": 80391,
+      "attack_groups": 3036,
+      "flow_ratio": 0.8000019741192961,
+      "group_ratio": 0.7986945247533606
+     },
+     "test": {
+      "attacks": 781,
+      "benign": 19481,
+      "groups": 20262,
+      "attack_groups": 781,
+      "flow_ratio": 0.19999802588070398,
+      "group_ratio": 0.20130547524663944,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 625,
+      "benign": 15585,
+      "groups": 15949,
+      "attack_groups": 605,
+      "flow_ratio": 0.20000246764303076,
+      "group_ratio": 0.19839285492157083,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 625,
+      "benign": 15585,
+      "groups": 16074,
+      "attack_groups": 608,
+      "flow_ratio": 0.20000246764303076,
+      "group_ratio": 0.19994775534574766,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 625,
+      "benign": 15584,
+      "groups": 16072,
+      "attack_groups": 607,
+      "flow_ratio": 0.19999012942787697,
+      "group_ratio": 0.19992287693896083,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 625,
+      "benign": 15585,
+      "groups": 16150,
+      "attack_groups": 608,
+      "flow_ratio": 0.20000246764303076,
+      "group_ratio": 0.20089313480364718,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 625,
+      "benign": 15585,
+      "groups": 16146,
+      "attack_groups": 608,
+      "flow_ratio": 0.20000246764303076,
+      "group_ratio": 0.2008433779900735,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   },
+   "full": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 3906,
+      "benign": 603628,
+      "groups": 605125,
+      "attack_groups": 3817,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 3125,
+      "benign": 482902,
+      "groups": 483618,
+      "attack_groups": 3036,
+      "flow_ratio": 0.7999996708003173,
+      "group_ratio": 0.7992034703573642
+     },
+     "test": {
+      "attacks": 781,
+      "benign": 120726,
+      "groups": 121507,
+      "attack_groups": 781,
+      "flow_ratio": 0.20000032919968266,
+      "group_ratio": 0.2007965296426358,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 625,
+      "benign": 96581,
+      "groups": 96602,
+      "attack_groups": 605,
+      "flow_ratio": 0.20000123449931795,
+      "group_ratio": 0.199748561881485,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 625,
+      "benign": 96581,
+      "groups": 96718,
+      "attack_groups": 608,
+      "flow_ratio": 0.20000123449931795,
+      "group_ratio": 0.19998842061296312,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 625,
+      "benign": 96579,
+      "groups": 96715,
+      "attack_groups": 607,
+      "flow_ratio": 0.19999711950159146,
+      "group_ratio": 0.19998221736990765,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 625,
+      "benign": 96580,
+      "groups": 96826,
+      "attack_groups": 608,
+      "flow_ratio": 0.19999917700045472,
+      "group_ratio": 0.20021173736296002,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 625,
+      "benign": 96581,
+      "groups": 96757,
+      "attack_groups": 608,
+      "flow_ratio": 0.20000123449931795,
+      "group_ratio": 0.20006906277268421,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   }
+  },
+  "pooled": {
+   "largest_group_flows": 246,
+   "covered": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 7937,
+      "benign": 158683,
+      "groups": 165667,
+      "attack_groups": 7778,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 6350,
+      "benign": 126946,
+      "groups": 132343,
+      "attack_groups": 6191,
+      "flow_ratio": 0.8,
+      "group_ratio": 0.7988494992967821
+     },
+     "test": {
+      "attacks": 1587,
+      "benign": 31737,
+      "groups": 33324,
+      "attack_groups": 1587,
+      "flow_ratio": 0.2,
+      "group_ratio": 0.2011505007032179,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 1261,
+      "benign": 25384,
+      "groups": 26335,
+      "attack_groups": 1237,
+      "flow_ratio": 0.19989347017164807,
+      "group_ratio": 0.19899050195325782,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 1287,
+      "benign": 25384,
+      "groups": 26469,
+      "attack_groups": 1240,
+      "flow_ratio": 0.20008852478694034,
+      "group_ratio": 0.20000302244924173,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 1259,
+      "benign": 25382,
+      "groups": 26467,
+      "attack_groups": 1238,
+      "flow_ratio": 0.1998634617692954,
+      "group_ratio": 0.19998791020303303,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 1260,
+      "benign": 25384,
+      "groups": 26534,
+      "attack_groups": 1238,
+      "flow_ratio": 0.1998859680710599,
+      "group_ratio": 0.200494170451025,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 1283,
+      "benign": 25412,
+      "groups": 26538,
+      "attack_groups": 1238,
+      "flow_ratio": 0.2002685752010563,
+      "group_ratio": 0.20052439494344243,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   },
+   "full": {
+    "trainable_folds": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "out_of_fold_scores_possible": true,
+    "parts": {
+     "all": {
+      "attacks": 7937,
+      "benign": 986180,
+      "groups": 987484,
+      "attack_groups": 7778,
+      "flow_ratio": 1.0,
+      "group_ratio": 1.0
+     },
+     "train": {
+      "attacks": 6350,
+      "benign": 788942,
+      "groups": 788659,
+      "attack_groups": 6191,
+      "flow_ratio": 0.7999983905314968,
+      "group_ratio": 0.7986549655488089
+     },
+     "test": {
+      "attacks": 1587,
+      "benign": 197238,
+      "groups": 198825,
+      "attack_groups": 1587,
+      "flow_ratio": 0.2000016094685032,
+      "group_ratio": 0.20134503445119112,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_1": {
+      "attacks": 1261,
+      "benign": 157784,
+      "groups": 157606,
+      "attack_groups": 1237,
+      "flow_ratio": 0.19998315084270935,
+      "group_ratio": 0.19984048872833507,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_2": {
+      "attacks": 1287,
+      "benign": 157784,
+      "groups": 157732,
+      "attack_groups": 1240,
+      "flow_ratio": 0.20001584323745242,
+      "group_ratio": 0.2000002535950265,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_3": {
+      "attacks": 1259,
+      "benign": 157779,
+      "groups": 157726,
+      "attack_groups": 1238,
+      "flow_ratio": 0.19997434904412467,
+      "group_ratio": 0.19999264574423167,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_4": {
+      "attacks": 1260,
+      "benign": 157784,
+      "groups": 157828,
+      "attack_groups": 1238,
+      "flow_ratio": 0.19998189344291153,
+      "group_ratio": 0.20012197920774377,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     },
+     "fold_5": {
+      "attacks": 1283,
+      "benign": 157811,
+      "groups": 157767,
+      "attack_groups": 1238,
+      "flow_ratio": 0.20004476343280203,
+      "group_ratio": 0.200044632724663,
+      "training_has_both_classes": true,
+      "evaluation_has_both_classes": true,
+      "undefined_metrics": {}
+     }
+    }
+   }
+  }
+ },
+ "split_issues": [],
+ "per_trace": [
+  {
+   "trace": 1,
+   "flows": 23019,
+   "packets": 1800680,
+   "packets_by_category": {
+    "ipv4": 1800422,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 4,
+    "ipv6_later_fragment": 0,
+    "arp": 254,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1800422,
+   "packets_in_flows": 1800422,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421927376908,
+   "last_packet_ms": 1421928304502,
+   "first_packet_utc": "2015-01-22T11:49:36.908+00:00",
+   "last_packet_utc": "2015-01-22T12:05:04.502+00:00"
+  },
+  {
+   "trace": 2,
+   "flows": 16798,
+   "packets": 1614980,
+   "packets_by_category": {
+    "ipv4": 1614778,
+    "ipv4_first_fragment": 6,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 8,
+    "ipv6_later_fragment": 0,
+    "arp": 188,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1614784,
+   "packets_in_flows": 1614784,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421928304503,
+   "last_packet_ms": 1421928994866,
+   "first_packet_utc": "2015-01-22T12:05:04.503+00:00",
+   "last_packet_utc": "2015-01-22T12:16:34.866+00:00"
+  },
+  {
+   "trace": 3,
+   "flows": 18430,
+   "packets": 1752554,
+   "packets_by_category": {
+    "ipv4": 1752320,
+    "ipv4_first_fragment": 1,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 5,
+    "ipv6_later_fragment": 0,
+    "arp": 228,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1752321,
+   "packets_in_flows": 1752321,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421928994867,
+   "last_packet_ms": 1421929804139,
+   "first_packet_utc": "2015-01-22T12:16:34.867+00:00",
+   "last_packet_utc": "2015-01-22T12:30:04.139+00:00"
+  },
+  {
+   "trace": 4,
+   "flows": 18902,
+   "packets": 1736122,
+   "packets_by_category": {
+    "ipv4": 1735910,
+    "ipv4_first_fragment": 2,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 2,
+    "ipv6_later_fragment": 0,
+    "arp": 208,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1735912,
+   "packets_in_flows": 1735912,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421929804141,
+   "last_packet_ms": 1421930574528,
+   "first_packet_utc": "2015-01-22T12:30:04.141+00:00",
+   "last_packet_utc": "2015-01-22T12:42:54.528+00:00"
+  },
+  {
+   "trace": 5,
+   "flows": 20015,
+   "packets": 1750127,
+   "packets_by_category": {
+    "ipv4": 1749877,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 246,
+    "other_non_ip": 0,
+    "malformed": 4
+   },
+   "packets_expected_in_flows": 1749877,
+   "packets_in_flows": 1749877,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421930574529,
+   "last_packet_ms": 1421931432236,
+   "first_packet_utc": "2015-01-22T12:42:54.529+00:00",
+   "last_packet_utc": "2015-01-22T12:57:12.236+00:00"
+  },
+  {
+   "trace": 6,
+   "flows": 18724,
+   "packets": 1727227,
+   "packets_by_category": {
+    "ipv4": 1727007,
+    "ipv4_first_fragment": 3,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 3,
+    "ipv6_later_fragment": 0,
+    "arp": 212,
+    "other_non_ip": 0,
+    "malformed": 2
+   },
+   "packets_expected_in_flows": 1727010,
+   "packets_in_flows": 1727010,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421931432237,
+   "last_packet_ms": 1421932231128,
+   "first_packet_utc": "2015-01-22T12:57:12.237+00:00",
+   "last_packet_utc": "2015-01-22T13:10:31.128+00:00"
+  },
+  {
+   "trace": 7,
+   "flows": 21135,
+   "packets": 1825199,
+   "packets_by_category": {
+    "ipv4": 1824875,
+    "ipv4_first_fragment": 4,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 72,
+    "ipv6_later_fragment": 0,
+    "arp": 248,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1824879,
+   "packets_in_flows": 1824879,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421932231129,
+   "last_packet_ms": 1421933157667,
+   "first_packet_utc": "2015-01-22T13:10:31.129+00:00",
+   "last_packet_utc": "2015-01-22T13:25:57.667+00:00"
+  },
+  {
+   "trace": 8,
+   "flows": 18742,
+   "packets": 1719835,
+   "packets_by_category": {
+    "ipv4": 1719595,
+    "ipv4_first_fragment": 2,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 2,
+    "ipv6_later_fragment": 0,
+    "arp": 236,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1719597,
+   "packets_in_flows": 1719597,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421933157669,
+   "last_packet_ms": 1421933971239,
+   "first_packet_utc": "2015-01-22T13:25:57.669+00:00",
+   "last_packet_utc": "2015-01-22T13:39:31.239+00:00"
+  },
+  {
+   "trace": 9,
+   "flows": 18143,
+   "packets": 1728972,
+   "packets_by_category": {
+    "ipv4": 1728701,
+    "ipv4_first_fragment": 2,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 57,
+    "ipv6_later_fragment": 0,
+    "arp": 212,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1728703,
+   "packets_in_flows": 1728703,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421933971240,
+   "last_packet_ms": 1421934751807,
+   "first_packet_utc": "2015-01-22T13:39:31.240+00:00",
+   "last_packet_utc": "2015-01-22T13:52:31.807+00:00"
+  },
+  {
+   "trace": 10,
+   "flows": 21963,
+   "packets": 1879903,
+   "packets_by_category": {
+    "ipv4": 1879651,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 252,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1879651,
+   "packets_in_flows": 1879651,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421934751808,
+   "last_packet_ms": 1421935678687,
+   "first_packet_utc": "2015-01-22T13:52:31.808+00:00",
+   "last_packet_utc": "2015-01-22T14:07:58.687+00:00"
+  },
+  {
+   "trace": 11,
+   "flows": 18030,
+   "packets": 1744141,
+   "packets_by_category": {
+    "ipv4": 1743919,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 222,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1743919,
+   "packets_in_flows": 1743919,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421935678688,
+   "last_packet_ms": 1421936487396,
+   "first_packet_utc": "2015-01-22T14:07:58.688+00:00",
+   "last_packet_utc": "2015-01-22T14:21:27.396+00:00"
+  },
+  {
+   "trace": 12,
+   "flows": 19826,
+   "packets": 1849673,
+   "packets_by_category": {
+    "ipv4": 1849428,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 245,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1849428,
+   "packets_in_flows": 1849428,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421936487398,
+   "last_packet_ms": 1421937424311,
+   "first_packet_utc": "2015-01-22T14:21:27.398+00:00",
+   "last_packet_utc": "2015-01-22T14:37:04.311+00:00"
+  },
+  {
+   "trace": 13,
+   "flows": 17582,
+   "packets": 1741188,
+   "packets_by_category": {
+    "ipv4": 1740978,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 210,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1740978,
+   "packets_in_flows": 1740978,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421937424313,
+   "last_packet_ms": 1421938274174,
+   "first_packet_utc": "2015-01-22T14:37:04.313+00:00",
+   "last_packet_utc": "2015-01-22T14:51:14.174+00:00"
+  },
+  {
+   "trace": 14,
+   "flows": 18516,
+   "packets": 1771257,
+   "packets_by_category": {
+    "ipv4": 1771017,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 240,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1771017,
+   "packets_in_flows": 1771017,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421938274175,
+   "last_packet_ms": 1421939163129,
+   "first_packet_utc": "2015-01-22T14:51:14.175+00:00",
+   "last_packet_utc": "2015-01-22T15:06:03.129+00:00"
+  },
+  {
+   "trace": 15,
+   "flows": 21081,
+   "packets": 1861462,
+   "packets_by_category": {
+    "ipv4": 1861180,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 282,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1861180,
+   "packets_in_flows": 1861180,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421939163130,
+   "last_packet_ms": 1421940205256,
+   "first_packet_utc": "2015-01-22T15:06:03.130+00:00",
+   "last_packet_utc": "2015-01-22T15:23:25.256+00:00"
+  },
+  {
+   "trace": 16,
+   "flows": 20535,
+   "packets": 1876880,
+   "packets_by_category": {
+    "ipv4": 1876590,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 290,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1876590,
+   "packets_in_flows": 1876590,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421940205257,
+   "last_packet_ms": 1421941168448,
+   "first_packet_utc": "2015-01-22T15:23:25.257+00:00",
+   "last_packet_utc": "2015-01-22T15:39:28.448+00:00"
+  },
+  {
+   "trace": 17,
+   "flows": 20082,
+   "packets": 1840858,
+   "packets_by_category": {
+    "ipv4": 1840608,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 250,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1840608,
+   "packets_in_flows": 1840608,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421941168449,
+   "last_packet_ms": 1421942128169,
+   "first_packet_utc": "2015-01-22T15:39:28.449+00:00",
+   "last_packet_utc": "2015-01-22T15:55:28.169+00:00"
+  },
+  {
+   "trace": 18,
+   "flows": 19273,
+   "packets": 1781738,
+   "packets_by_category": {
+    "ipv4": 1781500,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 238,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1781500,
+   "packets_in_flows": 1781500,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421942128170,
+   "last_packet_ms": 1421943036211,
+   "first_packet_utc": "2015-01-22T15:55:28.170+00:00",
+   "last_packet_utc": "2015-01-22T16:10:36.211+00:00"
+  },
+  {
+   "trace": 19,
+   "flows": 17677,
+   "packets": 1735386,
+   "packets_by_category": {
+    "ipv4": 1735173,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 213,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1735173,
+   "packets_in_flows": 1735173,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421943036212,
+   "last_packet_ms": 1421943842399,
+   "first_packet_utc": "2015-01-22T16:10:36.212+00:00",
+   "last_packet_utc": "2015-01-22T16:24:02.399+00:00"
+  },
+  {
+   "trace": 20,
+   "flows": 20510,
+   "packets": 1841677,
+   "packets_by_category": {
+    "ipv4": 1841391,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 286,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1841391,
+   "packets_in_flows": 1841391,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421943842400,
+   "last_packet_ms": 1421944821207,
+   "first_packet_utc": "2015-01-22T16:24:02.400+00:00",
+   "last_packet_utc": "2015-01-22T16:40:21.207+00:00"
+  },
+  {
+   "trace": 21,
+   "flows": 17665,
+   "packets": 1754452,
+   "packets_by_category": {
+    "ipv4": 1754230,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 222,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1754230,
+   "packets_in_flows": 1754230,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421944821208,
+   "last_packet_ms": 1421945652125,
+   "first_packet_utc": "2015-01-22T16:40:21.208+00:00",
+   "last_packet_utc": "2015-01-22T16:54:12.125+00:00"
+  },
+  {
+   "trace": 22,
+   "flows": 18072,
+   "packets": 1771055,
+   "packets_by_category": {
+    "ipv4": 1770825,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 230,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1770825,
+   "packets_in_flows": 1770825,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421945652128,
+   "last_packet_ms": 1421946482616,
+   "first_packet_utc": "2015-01-22T16:54:12.128+00:00",
+   "last_packet_utc": "2015-01-22T17:08:02.616+00:00"
+  },
+  {
+   "trace": 23,
+   "flows": 18576,
+   "packets": 1776553,
+   "packets_by_category": {
+    "ipv4": 1776321,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 232,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1776321,
+   "packets_in_flows": 1776321,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421946482617,
+   "last_packet_ms": 1421947340721,
+   "first_packet_utc": "2015-01-22T17:08:02.617+00:00",
+   "last_packet_utc": "2015-01-22T17:22:20.721+00:00"
+  },
+  {
+   "trace": 24,
+   "flows": 20074,
+   "packets": 1818474,
+   "packets_by_category": {
+    "ipv4": 1818208,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 266,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1818208,
+   "packets_in_flows": 1818208,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421947340722,
+   "last_packet_ms": 1421948285586,
+   "first_packet_utc": "2015-01-22T17:22:20.722+00:00",
+   "last_packet_utc": "2015-01-22T17:38:05.586+00:00"
+  },
+  {
+   "trace": 25,
+   "flows": 20802,
+   "packets": 1819745,
+   "packets_by_category": {
+    "ipv4": 1819481,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 264,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1819481,
+   "packets_in_flows": 1819481,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421948285587,
+   "last_packet_ms": 1421949161221,
+   "first_packet_utc": "2015-01-22T17:38:05.587+00:00",
+   "last_packet_utc": "2015-01-22T17:52:41.221+00:00"
+  },
+  {
+   "trace": 26,
+   "flows": 20633,
+   "packets": 1869147,
+   "packets_by_category": {
+    "ipv4": 1868881,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 266,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1868881,
+   "packets_in_flows": 1868881,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421949161222,
+   "last_packet_ms": 1421950122606,
+   "first_packet_utc": "2015-01-22T17:52:41.222+00:00",
+   "last_packet_utc": "2015-01-22T18:08:42.606+00:00"
+  },
+  {
+   "trace": 27,
+   "flows": 17501,
+   "packets": 1751466,
+   "packets_by_category": {
+    "ipv4": 1751222,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 244,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1751222,
+   "packets_in_flows": 1751222,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421950122607,
+   "last_packet_ms": 1421950932047,
+   "first_packet_utc": "2015-01-22T18:08:42.607+00:00",
+   "last_packet_utc": "2015-01-22T18:22:12.047+00:00"
+  },
+  {
+   "trace": 28,
+   "flows": 18294,
+   "packets": 1777858,
+   "packets_by_category": {
+    "ipv4": 1777646,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 212,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1777646,
+   "packets_in_flows": 1777646,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421950932048,
+   "last_packet_ms": 1421951744599,
+   "first_packet_utc": "2015-01-22T18:22:12.048+00:00",
+   "last_packet_utc": "2015-01-22T18:35:44.599+00:00"
+  },
+  {
+   "trace": 29,
+   "flows": 18727,
+   "packets": 1802883,
+   "packets_by_category": {
+    "ipv4": 1802637,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 246,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1802637,
+   "packets_in_flows": 1802637,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421951744601,
+   "last_packet_ms": 1421952641711,
+   "first_packet_utc": "2015-01-22T18:35:44.601+00:00",
+   "last_packet_utc": "2015-01-22T18:50:41.711+00:00"
+  },
+  {
+   "trace": 30,
+   "flows": 19023,
+   "packets": 1827112,
+   "packets_by_category": {
+    "ipv4": 1826884,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 228,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1826884,
+   "packets_in_flows": 1826884,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421952641712,
+   "last_packet_ms": 1421953491125,
+   "first_packet_utc": "2015-01-22T18:50:41.712+00:00",
+   "last_packet_utc": "2015-01-22T19:04:51.125+00:00"
+  },
+  {
+   "trace": 31,
+   "flows": 24345,
+   "packets": 1942890,
+   "packets_by_category": {
+    "ipv4": 1942628,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 262,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1942628,
+   "packets_in_flows": 1942628,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421953491126,
+   "last_packet_ms": 1421954462489,
+   "first_packet_utc": "2015-01-22T19:04:51.126+00:00",
+   "last_packet_utc": "2015-01-22T19:21:02.489+00:00"
+  },
+  {
+   "trace": 33,
+   "flows": 17960,
+   "packets": 1722038,
+   "packets_by_category": {
+    "ipv4": 1721792,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 246,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1721792,
+   "packets_in_flows": 1721792,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421955320846,
+   "last_packet_ms": 1421956175790,
+   "first_packet_utc": "2015-01-22T19:35:20.846+00:00",
+   "last_packet_utc": "2015-01-22T19:49:35.790+00:00"
+  },
+  {
+   "trace": 34,
+   "flows": 18563,
+   "packets": 1793462,
+   "packets_by_category": {
+    "ipv4": 1793210,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 252,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1793210,
+   "packets_in_flows": 1793210,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421956175791,
+   "last_packet_ms": 1421957061103,
+   "first_packet_utc": "2015-01-22T19:49:35.791+00:00",
+   "last_packet_utc": "2015-01-22T20:04:21.103+00:00"
+  },
+  {
+   "trace": 35,
+   "flows": 16779,
+   "packets": 1721390,
+   "packets_by_category": {
+    "ipv4": 1721162,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 228,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1721162,
+   "packets_in_flows": 1721162,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421957061104,
+   "last_packet_ms": 1421957834954,
+   "first_packet_utc": "2015-01-22T20:04:21.104+00:00",
+   "last_packet_utc": "2015-01-22T20:17:14.954+00:00"
+  },
+  {
+   "trace": 36,
+   "flows": 22591,
+   "packets": 1850989,
+   "packets_by_category": {
+    "ipv4": 1850721,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 268,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1850721,
+   "packets_in_flows": 1850721,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421957834956,
+   "last_packet_ms": 1421958837064,
+   "first_packet_utc": "2015-01-22T20:17:14.956+00:00",
+   "last_packet_utc": "2015-01-22T20:33:57.064+00:00"
+  },
+  {
+   "trace": 37,
+   "flows": 21634,
+   "packets": 1853340,
+   "packets_by_category": {
+    "ipv4": 1853062,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 278,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1853062,
+   "packets_in_flows": 1853062,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421958837065,
+   "last_packet_ms": 1421959796916,
+   "first_packet_utc": "2015-01-22T20:33:57.065+00:00",
+   "last_packet_utc": "2015-01-22T20:49:56.916+00:00"
+  },
+  {
+   "trace": 38,
+   "flows": 20679,
+   "packets": 1870202,
+   "packets_by_category": {
+    "ipv4": 1869954,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 248,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1869954,
+   "packets_in_flows": 1869954,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421959796918,
+   "last_packet_ms": 1421960719697,
+   "first_packet_utc": "2015-01-22T20:49:56.918+00:00",
+   "last_packet_utc": "2015-01-22T21:05:19.697+00:00"
+  },
+  {
+   "trace": 39,
+   "flows": 19001,
+   "packets": 1780903,
+   "packets_by_category": {
+    "ipv4": 1780647,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 256,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1780647,
+   "packets_in_flows": 1780647,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421960719698,
+   "last_packet_ms": 1421961607732,
+   "first_packet_utc": "2015-01-22T21:05:19.698+00:00",
+   "last_packet_utc": "2015-01-22T21:20:07.732+00:00"
+  },
+  {
+   "trace": 40,
+   "flows": 20941,
+   "packets": 1862524,
+   "packets_by_category": {
+    "ipv4": 1862256,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 268,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1862256,
+   "packets_in_flows": 1862256,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421961607733,
+   "last_packet_ms": 1421962601416,
+   "first_packet_utc": "2015-01-22T21:20:07.733+00:00",
+   "last_packet_utc": "2015-01-22T21:36:41.416+00:00"
+  },
+  {
+   "trace": 41,
+   "flows": 27382,
+   "packets": 1975589,
+   "packets_by_category": {
+    "ipv4": 1975337,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 252,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1975337,
+   "packets_in_flows": 1975337,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421962601417,
+   "last_packet_ms": 1421963552059,
+   "first_packet_utc": "2015-01-22T21:36:41.417+00:00",
+   "last_packet_utc": "2015-01-22T21:52:32.059+00:00"
+  },
+  {
+   "trace": 42,
+   "flows": 18396,
+   "packets": 1772799,
+   "packets_by_category": {
+    "ipv4": 1772567,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 232,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1772567,
+   "packets_in_flows": 1772567,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421963552061,
+   "last_packet_ms": 1421964372986,
+   "first_packet_utc": "2015-01-22T21:52:32.061+00:00",
+   "last_packet_utc": "2015-01-22T22:06:12.986+00:00"
+  },
+  {
+   "trace": 43,
+   "flows": 16281,
+   "packets": 1707491,
+   "packets_by_category": {
+    "ipv4": 1707291,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 200,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1707291,
+   "packets_in_flows": 1707291,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421964372988,
+   "last_packet_ms": 1421965091255,
+   "first_packet_utc": "2015-01-22T22:06:12.988+00:00",
+   "last_packet_utc": "2015-01-22T22:18:11.255+00:00"
+  },
+  {
+   "trace": 44,
+   "flows": 17909,
+   "packets": 1728024,
+   "packets_by_category": {
+    "ipv4": 1727776,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 248,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1727776,
+   "packets_in_flows": 1727776,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421965091256,
+   "last_packet_ms": 1421965937667,
+   "first_packet_utc": "2015-01-22T22:18:11.256+00:00",
+   "last_packet_utc": "2015-01-22T22:32:17.667+00:00"
+  },
+  {
+   "trace": 45,
+   "flows": 19257,
+   "packets": 1808596,
+   "packets_by_category": {
+    "ipv4": 1808360,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 236,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1808360,
+   "packets_in_flows": 1808360,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421965937668,
+   "last_packet_ms": 1421966839349,
+   "first_packet_utc": "2015-01-22T22:32:17.668+00:00",
+   "last_packet_utc": "2015-01-22T22:47:19.349+00:00"
+  },
+  {
+   "trace": 46,
+   "flows": 18156,
+   "packets": 1770509,
+   "packets_by_category": {
+    "ipv4": 1770279,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 230,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1770279,
+   "packets_in_flows": 1770279,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421966839350,
+   "last_packet_ms": 1421967681842,
+   "first_packet_utc": "2015-01-22T22:47:19.350+00:00",
+   "last_packet_utc": "2015-01-22T23:01:21.842+00:00"
+  },
+  {
+   "trace": 47,
+   "flows": 19268,
+   "packets": 1811817,
+   "packets_by_category": {
+    "ipv4": 1811578,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 239,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1811578,
+   "packets_in_flows": 1811578,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421967681844,
+   "last_packet_ms": 1421968580128,
+   "first_packet_utc": "2015-01-22T23:01:21.844+00:00",
+   "last_packet_utc": "2015-01-22T23:16:20.128+00:00"
+  },
+  {
+   "trace": 48,
+   "flows": 21783,
+   "packets": 1860601,
+   "packets_by_category": {
+    "ipv4": 1860333,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 268,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1860333,
+   "packets_in_flows": 1860333,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421968580129,
+   "last_packet_ms": 1421969533140,
+   "first_packet_utc": "2015-01-22T23:16:20.129+00:00",
+   "last_packet_utc": "2015-01-22T23:32:13.140+00:00"
+  },
+  {
+   "trace": 49,
+   "flows": 21207,
+   "packets": 1857934,
+   "packets_by_category": {
+    "ipv4": 1857660,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 274,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1857660,
+   "packets_in_flows": 1857660,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421969533143,
+   "last_packet_ms": 1421970466725,
+   "first_packet_utc": "2015-01-22T23:32:13.143+00:00",
+   "last_packet_utc": "2015-01-22T23:47:46.725+00:00"
+  },
+  {
+   "trace": 50,
+   "flows": 21986,
+   "packets": 1860561,
+   "packets_by_category": {
+    "ipv4": 1860339,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 222,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1860339,
+   "packets_in_flows": 1860339,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421970466728,
+   "last_packet_ms": 1421971276065,
+   "first_packet_utc": "2015-01-22T23:47:46.728+00:00",
+   "last_packet_utc": "2015-01-23T00:01:16.065+00:00"
+  },
+  {
+   "trace": 51,
+   "flows": 18619,
+   "packets": 1775797,
+   "packets_by_category": {
+    "ipv4": 1775589,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 208,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1775589,
+   "packets_in_flows": 1775589,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421971276067,
+   "last_packet_ms": 1421972060742,
+   "first_packet_utc": "2015-01-23T00:01:16.067+00:00",
+   "last_packet_utc": "2015-01-23T00:14:20.742+00:00"
+  },
+  {
+   "trace": 53,
+   "flows": 13030,
+   "packets": 1186378,
+   "packets_by_category": {
+    "ipv4": 1186210,
+    "ipv4_first_fragment": 0,
+    "ipv6": 0,
+    "ipv6_first_fragment": 0,
+    "ipv4_later_fragment": 0,
+    "ipv6_later_fragment": 0,
+    "arp": 168,
+    "other_non_ip": 0,
+    "malformed": 0
+   },
+   "packets_expected_in_flows": 1186210,
+   "packets_in_flows": 1186210,
+   "packets_unexplained": 0,
+   "first_packet_ms": 1421972120338,
+   "last_packet_ms": 1421972723813,
+   "first_packet_utc": "2015-01-23T00:15:20.338+00:00",
+   "last_packet_utc": "2015-01-23T00:25:23.813+00:00"
+  }
+ ],
+ "resources": {
+  "traces_extracted": 51,
+  "peak_memory_bytes": 2219425792,
+  "peak_disk_bytes": 1232458739,
+  "seconds": 984.5
+ }
+}

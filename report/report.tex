@@ -1,0 +1,473 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.multipart}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=3pt}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,framesep=4pt,columns=fullflexible,keepspaces=true}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\results}[1]{\input{tables/#1}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\large ENSIBS, IA\&DI course\par}
+\vspace{2.5cm}
+{\LARGE\bfseries Supervised Flow Classification\par}
+\vspace{0.4cm}
+{\Large Detecting cyber attacks in network flows\par}
+\vspace{1.2cm}
+{\large Abdelkrim Bellagnech \quad Achraf Achemlal\par}
+\vspace{0.3cm}
+{Course and project: P-F. Marteau\par}
+\vspace{0.3cm}
+{December 2026\par}
+\vspace{2cm}
+\raggedright
+\section{Abstract}
+We train classifiers that decide whether a network flow belongs to a cyber attack. The data are 53 packet
+captures (51 different ones) and a list of known attacks. We extract 994,117 flows with NFStream, label them,
+and compare k-NN, Multinomial Naive Bayes, Random Forest and a Multilayer Perceptron, first for each application,
+then on all the traffic together. Settings are chosen by cross validation on 80\% of the data, and the other
+20\% is used once, at the end.
+
+Random Forest gives the best balance. On the test set of the annotated period it finds 89\% of the attacks, and
+88\% of its alerts are correct. One general Random Forest does as well as separate ones on the applications that
+have enough attacks to compare. All of its false alarms come from the attacker network, never from a normal machine.
+This is encouraging, but it also shows that the laboratory data are easier than a real network.
+\end{titlepage}
+\setcounter{page}{2}
+
+\tableofcontents
+\clearpage
+
+\section{Introduction}
+An intrusion detection system (IDS) watches network traffic and raises an alert when it sees an attack. Reading every
+packet is expensive, and encryption hides the content. A common alternative is to work with \emph{flows}. A flow
+groups the packets exchanged between two machines on the same ports, and is described by numbers such as its duration,
+its size and its rhythm.
+
+The goal of this project is to learn, from flows that are already labelled, a model that separates attacks from the rest.
+The assignment \cite{course} asks us to:
+\begin{enumerate}
+\item extract the flows from the captures with NFStream, and add fan-in and fan-out features;
+\item label them with the ground truth file \code{TRAIN.gt};
+\item prepare a cross validation for each application (HTTP, IMAP, DNS, SMTP, ICMP, SSH, FTP);
+\item train and evaluate k-NN and Multinomial Naive Bayes, and optionally Random Forest and a Multilayer Perceptron (MLP).
+We did all four;
+\item rank the models and recommend one for an IDS;
+\item compare models dedicated to one application with a general model trained on all the traffic.
+\end{enumerate}
+
+Two difficulties shaped our work. Attacks are rare: 7,937 flows out of 994,117, or 0.8\%. A program that always answers
+``no attack'' would be right 99.2\% of the time and would be useless, so accuracy cannot be our main measure.
+The second difficulty is leakage. If information about the test flows reaches the training, the scores look better
+than they are. We took care of this when we split the data, when we computed the features and when we chose the settings.
+
+\clearpage
+\section{Project structure}
+\subsection{Sub-projects}
+The course is organised in sub-projects: packet capture, flow analysis, flow indexing and retrieval, and supervised flow
+classification. This report covers the fourth one, which takes raw captures and goes up to the evaluation of the
+classifiers. It is divided into five steps, shown in Figure~\ref{fig:steps}. The first four steps run with
+one command and save their result on disk. The evaluation reads it, so an experiment can be run again without extracting the flows.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=5mm, every node/.style={font=\small},
+  box/.style={draw, rounded corners, align=center, minimum height=13mm, text width=23.5mm}]
+\node[box] (a) {\textbf{Extract}\\ NFStream, one capture at a time};
+\node[box, right=of a] (b) {\textbf{Label}\\ match with \code{TRAIN.gt}};
+\node[box, right=of b] (c) {\textbf{Split}\\ 80/20, then five folds};
+\node[box, right=of c] (d) {\textbf{Features}\\ fan-in and fan-out};
+\node[box, right=of d] (e) {\textbf{Evaluate}\\ folds, ablation, test};
+\foreach \x/\y in {a/b,b/c,c/d,d/e} \draw[-{Stealth}] (\x) -- (\y);
+\end{tikzpicture}
+\caption{The five steps of the project.}
+\label{fig:steps}
+\end{figure}
+
+\subsection{Code organisation}
+The code is a Python package named \code{flowclass}. Table~\ref{tab:files} lists its modules. The folder \code{tests}
+has the automatic tests, and \code{results} has the measured results used in this report.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{ll}
+\toprule
+Module & Role \\
+\midrule
+\code{config} & paths, NFStream timeouts, window size, random seed, limits \\
+\code{packets}, \code{extract} & count the packets of a capture, extract its flows with NFStream \\
+\code{label} & match the flows with the attacks of \code{TRAIN.gt} \\
+\code{dataset} & application names, list of features, groups of connections \\
+\code{splits} & 80/20 split and five folds \\
+\code{fan} & fan-in and fan-out, and loading of the data given to the models \\
+\code{build}, \code{resources} & run all the data steps, check them, measure memory and disk \\
+\code{models} & the four classifiers with their preprocessing \\
+\code{metrics} & evaluation measures \\
+\code{experiments} & cross validation, ablation study, final test \\
+\code{figures}, \code{report} & figures, error study, report \\
+\code{convert}, \code{detect} & scan a new capture with the trained model \\
+\bottomrule
+\end{tabular}
+\caption{Modules of the package.}
+\label{tab:files}
+\end{table}
+
+\clearpage
+\subsection{UML class diagram}
+Figure~\ref{fig:uml} shows the main classes. \code{FlowViews} is the only way to get data for a model.
+It gives a training part and an evaluation part as two \code{Subset} objects, and refuses to give
+a test flow during cross validation. This rule is written once, so an experiment cannot forget it.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize},
+  umlclass/.style={draw, rectangle split, rectangle split parts=3, align=left, text width=50mm, rectangle split part align={center,left,left}}]
+\node[umlclass] (views) {\textbf{FlowViews}
+ \nodepart{two} split: Split
+ \nodepart{three} load(application, scope, view)\\ select(flow\_ids, view)};
+\node[umlclass, right=26mm of views] (split) {\textbf{Split}
+ \nodepart{two} rows, ratios: table\\ issues, eligibility: table
+ \nodepart{three} partition(application, scope, fold)};
+\node[umlclass, below=14mm of views] (subset) {\textbf{Subset}
+ \nodepart{two} flow\_id: array\\ features: table (61 columns)\\ labels, applications: column
+ \nodepart{three} only(application)};
+\node[umlclass, below=14mm of split] (pipe) {\textbf{Pipeline} (scikit-learn)
+ \nodepart{two} preprocessing steps\\ classifier
+ \nodepart{three} fit(features, labels)\\ predict\_proba(features)};
+\node[umlclass, below=12mm of subset] (labelling) {\textbf{Labelling}
+ \nodepart{two} flows, unmatched\_rows: table\\ counts: dictionary
+ \nodepart{three} \strut};
+\node[umlclass, below=12mm of pipe] (trace) {\textbf{Trace}
+ \nodepart{two} number, duplicate\_of\\ position and size in the zip
+ \nodepart{three} \strut};
+\draw[{Diamond[open]}-] (views) -- node[above, near start]{1} node[above, near end]{1} (split);
+\draw[-{Stealth}, dashed] (views) -- node[right]{creates 2} (subset);
+\draw[-{Stealth}, dashed] (pipe) -- node[above]{uses} (subset);
+\draw[-{Stealth}, dashed] (labelling.east) -- node[above]{flows come from} (trace.west);
+\end{tikzpicture}
+\caption{Main classes. Tables are pandas data frames.}
+\label{fig:uml}
+\end{figure}
+
+\subsection{Quality checks}
+Each step has automatic tests. Some use small captures that we generate with known content, so the exact expected
+result is known. Others compare a fast algorithm with a slow and simple version on random data. The build also
+stops if a packet is not explained. Over the 51 captures, 91,062,438 packets were read: 91,050,026 are in flows, and
+the 12,412 others have a known reason (12,253 ARP packets, 153 later fragments of IP packets, 6 malformed packets).
+
+\clearpage
+\section{Evaluation}
+\subsection{Data}
+\paragraph{Origin.} The captures match the public UNSW-NB15 dataset \cite{unsw}, made in a laboratory with
+a traffic generator. The addresses are the same, and 8 of the 9 attack records shown in an independent description of
+that dataset \cite{comidds} are in our \code{TRAIN.gt}. Two of the 53 captures (32 and 52) are exact copies of capture 21, so
+we use 51.
+
+\paragraph{Flows.} We use NFStream \cite{nfstream} with an idle timeout of 60~s, an active timeout of 120~s and the
+statistical analysis turned on, as the assignment asks. We keep 57 values given by NFStream: duration, packets and bytes, packet
+sizes, times between packets and TCP flags, for the whole flow and for each direction. We add four fan features. For the
+source and for the destination of a flow, fan-out is the number of different addresses it contacted during the last
+$T=60$~s, and fan-in the number of different addresses that contacted it. Addresses, ports, dates and
+application names are never given to the models, because they could reveal the answer.
+
+\paragraph{Labels.} A flow is an attack if a row of \code{TRAIN.gt} has the same addresses, ports and
+protocol, in either direction, and an overlapping time interval. We sort and join on this key instead of comparing every flow
+with every row, so the labelling is fast. All 7,923 different rows of \code{TRAIN.gt} found at least one flow.
+
+\code{TRAIN.gt} only lists attacks. A flow that is not in it is not proven to be normal, and two facts matter for the rest:
+\begin{itemize}
+\item the last listed attack is on 22 January 2015 at 13:47 UTC, but 827,497 flows (83\%) start later. We cannot know if
+they contain attacks that nobody listed. Our main results therefore use the 166,620 flows that start before this time, which
+we call the \emph{annotated period}. We also run the general models on all the flows;
+\item 8,190 flows involve the attacker network (\code{175.45.176.0/24}) but are not in \code{TRAIN.gt}. We keep them
+as ``not attack'', since this is what the file says.
+\end{itemize}
+
+\begin{table}[h]
+\centering\small
+\results{data}
+\caption{Flows of the annotated period.}
+\label{tab:data}
+\end{table}
+
+Table~\ref{tab:data} shows that the applications are not equal. HTTP has many attacks. SSH has only 3, so no conclusion is
+possible for it. ICMP has none, so no model can be trained. DNS has 70 attacks, but they
+belong to only 18 connections.
+
+\subsection{Protocol}
+\paragraph{Split.} For each application we keep 20\% of the flows for the final test. The other 80\% is divided into five folds. Task~$i$
+trains on four folds and tests on fold $i$. The split is stratified: each part has nearly the same share of attacks. Flows of the
+same connection always stay in the same part, otherwise a model could be tested on the end of a connection
+whose beginning it learned.
+
+\paragraph{No leakage.} Fan features are computed from other flows, so they could carry information from the test set to the
+training set. We compute them once per task, and only the training flows of that task count as history. Scaling
+is learned from the training flows only.
+
+\paragraph{Choice of the settings.} For each model we try a small grid of settings on the five folds and keep the
+best mean F1 (Appendix~1, Table~\ref{tab:settings}). The test set is not used for this. Because the same folds choose the settings and give the scores of Table~\ref{tab:cv},
+these scores are slightly optimistic. The test set gives the fair ones.
+
+\paragraph{Measures.} With TP, FP and FN the numbers of true positives, false positives and false negatives:
+\[
+\mathrm{precision}=\frac{TP}{TP+FP}\qquad \mathrm{recall}=\frac{TP}{TP+FN}\qquad
+F1=\frac{2\,TP}{2\,TP+FP+FN}
+\]
+Precision is the share of alerts that are correct, and recall is the share of attacks that are found. We also give the false
+positive rate (FPR) and the areas under the ROC and precision-recall (PR) curves. The PR curve is more informative
+when one class is rare \cite{saito}. When a measure does not exist, for example recall without any attack in the fold, we leave it
+out of the mean instead of counting zero.
+
+\subsection{Classifiers}
+We use the scikit-learn library \cite{sklearn} for the four models.
+\begin{itemize}
+\item \textbf{k-NN} \cite{knn} looks at the $k$ closest training flows. It compares distances, so we apply a logarithm and give all the features
+the same scale.
+\item \textbf{Multinomial Naive Bayes} assumes that the features are independent and behave like counts. It refuses negative values, so we either put
+each feature between 0 and 1, or cut it into 10 intervals. It only sees the proportions between features: if all of them double, it notices nothing.
+\item \textbf{Random Forest} \cite{rf} averages 200 decision trees. It needs no scaling.
+\item \textbf{MLP} is a small neural network with one or two hidden layers. It uses the same preprocessing as k-NN.
+\end{itemize}
+
+\subsection{Cross validation results}
+\begin{table}[!ht]
+\centering\footnotesize\setlength{\tabcolsep}{4.5pt}
+\results{cv}
+\caption{Mean and standard deviation over the five folds. Folds without attacks are left out of the measures that need them.}
+\label{tab:cv}
+\end{table}
+
+\paragraph{k-NN.} It works well as soon as there are enough attacks. On HTTP its F1 is 0.853. On DNS its F1 is 0 on some folds and 1
+on others.
+
+\paragraph{Naive Bayes.} On HTTP it finds 99\% of the attacks, but only 70\% of its alerts are correct. The prior
+matters a lot: with scaled features and $\alpha=0.01$ on HTTP, F1 is 0.124 when the model learns the share of attacks, and 0.818 when both classes start equal.
+
+\paragraph{Random Forest.} It has the best F1 on HTTP (0.883), on FTP (0.982) and on all the traffic (0.880). Its results are also stable from one
+fold to another when there are enough attacks.
+
+\paragraph{MLP.} It comes second on HTTP (0.868), close to Random Forest.
+
+IMAP and SMTP are easy for every model. This needs some caution: every IMAP attack comes from the attacker network, and no other IMAP
+flow does. Recognising the machine is then enough to get a perfect score. DNS and SSH cannot be used to rank the models. The standard deviation of F1 on DNS
+is as large as its mean, and SSH has two attacks for the five folds.
+
+\subsection{Results on the test set}
+\begin{table}[!ht]
+\centering\footnotesize
+\results{test}
+\caption{Final test on the 20\% kept apart, annotated period.}
+\label{tab:test}
+\end{table}
+
+The test confirms the cross validation. On HTTP, Random Forest has an F1 of 0.889, against 0.883 on the folds.
+Figure~\ref{fig:roc} uses a logarithmic scale, because an IDS must work with very few false alarms. On HTTP,
+Random Forest stays above the other models over almost the whole curve. Naive Bayes needs a false positive rate above 5\% to find most of the attacks.
+A curve that starts at zero means that many flows share the highest score, so no lower false positive rate can be reached by moving the threshold.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/roc_curves.png}
+\caption{ROC curves on the test set.}
+\label{fig:roc}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/precision_recall_curves.png}
+\caption{Precision-recall curves on the test set.}
+\label{fig:pr}
+\end{figure}
+
+\subsection{Ablation study}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/ablation.png}
+\caption{F1 of the general models after removing one group of features. The black lines are standard deviations.}
+\label{fig:ablation}
+\end{figure}
+
+Figure~\ref{fig:ablation} shows what is lost without each group of features. The fan features are the most useful for both models: without them, F1 goes
+from 0.880 to 0.860 for Random Forest and from 0.764 to 0.689 for Naive Bayes. TCP flags bring almost nothing. Naive Bayes
+is even better without the timing features (0.787), probably because these features repeat the same information, while the model assumes that they are independent.
+
+We also removed the smallest packet size alone, for a precise reason. In TCP flows, it is 68 bytes for 99.9\% of the flows of normal machines and 56 bytes for 99.8\% of the
+listed attacks sent by the attacker network. The 12 missing bytes are the size of the TCP timestamp option, which the attacker machines probably do not use. This describes the
+machines of the laboratory, not the attacks. Naive Bayes depends on it (0.693 without it). Random Forest does not change (0.880), but other features
+such as the mean packet size can give it the same clue.
+
+\subsection{Where the errors come from}
+\begin{table}[!ht]
+\centering\small
+\results{errors}
+\caption{False alarms on the test set, by type of machine. The last column is the ROC AUC computed only on flows of the attacker network.}
+\label{tab:errors}
+\end{table}
+
+The general Random Forest makes 196 false alarms, and all of them are flows of the attacker network that \code{TRAIN.gt} does not list.
+It makes none on the 30,185 flows of normal machines. Some of these ``errors'' may be real attacks missing from the list.
+
+Does the model only recognise the attacker's machines? The last column answers this. Among flows of the attacker network, a model that knows nothing more would have an
+AUC of 0.5. Random Forest reaches 0.961, so it does learn a difference between the listed attacks and the rest. Naive Bayes on HTTP, at 0.559,
+mostly recognises the machine.
+
+\subsection{Comparison and recommendation}
+We rank the models on HTTP and FTP. They have enough attacks and are not solved perfectly by every model.
+\begin{enumerate}
+\item \textbf{Random Forest}: best F1 on both, best PR AUC on HTTP, fewest false alarms.
+\item \textbf{MLP and k-NN}: almost the same F1 on the test set (0.852 and 0.851 on HTTP, 0.955 both on FTP). The MLP has the better PR AUC, and it predicts faster because k-NN must keep and search all the training flows.
+\item \textbf{Naive Bayes}: finds nearly every attack, with many more false alarms.
+\end{enumerate}
+
+For an IDS we recommend \textbf{Random Forest}. An operator who receives too many false alarms stops reading them, so precision matters
+as much as recall. Its threshold can be moved to choose between fewer alarms and fewer missed attacks. Training is also
+short: 3.6~s for the 133,296 training flows of the annotated period on 8 cores. Naive Bayes can still be useful as a first
+filter when missing an attack is worse than checking many alerts.
+
+\subsection{General model or dedicated models}
+\begin{table}[!ht]
+\centering\small
+\results{pooled}
+\caption{F1 on the same test flows. ``Dedicated'' is trained on one application, ``general'' on all the traffic.}
+\label{tab:pooled}
+\end{table}
+
+On HTTP, FTP, SMTP and IMAP the difference is at most 0.006 (Table~\ref{tab:pooled}). On DNS the dedicated Random Forest is better, but the test set has only 14 DNS attacks,
+and on SSH a single one. We conclude that the general model is the better choice here. There is one model to maintain, it also covers
+the traffic outside our list of applications (3,906 of the 7,937 attacks), and it does not depend on recognising the application correctly.
+
+\begin{table}[!ht]
+\centering\small
+\results{scopes}
+\caption{General models on the test flows of the annotated period and of the whole dataset.}
+\label{tab:scopes}
+\end{table}
+
+With all the flows (Table~\ref{tab:scopes}), Random Forest keeps the same quality, and the precision of Naive Bayes drops from 0.634 to 0.583.
+Accuracy increases for both, only because there are more normal flows. This is why we do not use it to compare models.
+
+\clearpage
+\section{Conclusion and perspectives}
+We built a complete chain, from the raw captures to an evaluated classifier. Every packet is accounted for, every
+row of the ground truth is matched, and the test set was used once, after all the choices were made.
+
+Random Forest is our recommendation. On the annotated period it finds 89\% of the attacks with 88\% of correct alerts, and it raises
+no false alarm on normal machines. A single general model is enough for the applications where a comparison is possible.
+
+\paragraph{Limits.} These results should not be expected on a real network, for four reasons:
+\begin{itemize}
+\item the attacks come from a few machines of a laboratory, which can be recognised by details such as the packet size. A recent survey also reports labelling errors, simulation
+artefacts and a lack of diversity for this dataset \cite{survey};
+\item training and test flows come from the same days and the same attack campaign. A test on later attacks would be harder;
+\item the labels are incomplete, so a part of the false alarms may be correct;
+\item SSH, DNS and ICMP have too few attacks to conclude.
+\end{itemize}
+
+\paragraph{Perspectives.}
+\begin{itemize}
+\item Train on this dataset and test on another one, to measure what the model really learned about attacks.
+\item Split by time instead of at random, to imitate an IDS that meets new attacks.
+\item Check by hand a sample of the 196 false alarms, to know how many are missing labels.
+\item Add an anomaly detection model, trained on normal traffic only, for attacks that look like nothing known.
+\item Choose the alert threshold from the number of alerts an operator can read in a day.
+\end{itemize}
+
+\clearpage
+\section{Appendix 1: user's manual}
+\subsection*{Requirements}
+Linux, Python 3.12 and \code{uv} (\url{https://docs.astral.sh/uv/}). \code{pdflatex} is only needed to build the report again. The
+whole dataset needs the 11.3~GB zip file and about 1.3~GB of free disk. The captures are unpacked one at a time and deleted after use.
+
+\subsection*{Installation}
+Unzip the project, open a terminal in its folder and run:
+\begin{lstlisting}
+uv sync --locked
+\end{lstlisting}
+
+\subsection*{Tests}
+\begin{lstlisting}
+uv run --locked pytest -q
+\end{lstlisting}
+The tests do not need the dataset. Those that check the real data are skipped when it is absent.
+
+\subsection*{Running the project}
+Put \code{DATASET.zip} at the root of the project, then run the steps in this order:
+\begin{lstlisting}
+uv run --locked python -m flowclass.build                  # data (about 16 min)
+uv run --locked python -m flowclass.experiments cv         # five folds
+uv run --locked python -m flowclass.experiments ablation   # ablation study
+uv run --locked python -m flowclass.experiments test       # final test
+uv run --locked python -m flowclass.figures                # figures and errors
+uv run --locked python -m flowclass.report                 # report
+\end{lstlisting}
+The time is the one we measured on an Intel i7-11850H. The other steps take a few minutes at most. The build used at most 2.2~GB of memory.
+Add \code{-{}-jobs 8} to an \code{experiments} step to use more processor cores.
+
+To try the extraction quickly, \code{python -m flowclass.build -{}-sample} uses 100~MB of two captures. It does not change
+the results of the whole dataset.
+
+\subsection*{Results}
+All the results are in the folder \code{results}: \code{dataset\_audit.json} for the data, \code{cv\_results.json},
+\code{ablation\_results.json}, \code{test\_results.json} and \code{error\_analysis.json} for the models, and \code{figures} for the curves.
+The random seed is fixed at 42.
+
+\clearpage
+\subsection*{Settings chosen by cross validation}
+\begin{table}[!ht]
+\centering\small
+\results{settings}
+\caption{Best settings of each model. The grids are in \code{flowclass/models.py}.}
+\label{tab:settings}
+\end{table}
+
+\clearpage
+\section{Appendix 2: licensed code re-used}
+We use the following libraries without changing them. No source code was copied from another project.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llll}
+\toprule
+Library & Version & Licence & Use \\
+\midrule
+NFStream & 6.6.0 & LGPL-3.0-or-later & flow extraction (includes nDPI) \\
+scikit-learn & 1.10.0 & BSD-3-Clause & classifiers and measures \\
+pandas & 2.3.3 & BSD-3-Clause & tables \\
+NumPy & 2.5.5 & BSD-3-Clause and others & computations \\
+SciPy & 1.18.1 & BSD-3-Clause & used by scikit-learn \\
+joblib & 1.6.0 & BSD-3-Clause & parallel runs \\
+PyArrow & 27.0.0 & Apache-2.0 & Parquet files \\
+Matplotlib & 3.11.2 & Matplotlib licence (PSF based) & figures \\
+psutil & 7.2.2 & BSD-3-Clause & memory measurement \\
+pytest & 9.2.0 & MIT & tests \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{unsw} N. Moustafa and J. Slay. UNSW-NB15: a comprehensive data set for network intrusion detection systems. \emph{Military Communications and Information Systems Conference (MilCIS)}, 2015. doi:10.1109/MilCIS.2015.7348942
+\bibitem{comidds} Fraunhofer FKIE. COMIDDS: UNSW-NB15. \url{https://fkie-cad.github.io/COMIDDS/content/datasets/unsw_nb15/}, read in December 2026.
+\bibitem{nfstream} Z. Aouini and A. Pekar. NFStream: a flexible network data analysis framework. \emph{Computer Networks}, 204:108719, 2022. doi:10.1016/j.comnet.2021.108719
+\bibitem{saito} T. Saito and M. Rehmsmeier. The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. \emph{PLoS ONE}, 10(3):e0118432, 2015. doi:10.1371/journal.pone.0118432
+\bibitem{sklearn} F. Pedregosa et al. Scikit-learn: machine learning in Python. \emph{Journal of Machine Learning Research}, 12:2825--2830, 2011.
+\bibitem{knn} T. Cover and P. Hart. Nearest neighbor pattern classification. \emph{IEEE Transactions on Information Theory}, 13(1):21--27, 1967.
+\bibitem{rf} L. Breiman. Random forests. \emph{Machine Learning}, 45:5--32, 2001. doi:10.1023/A:1010933404324
+\bibitem{survey} P. Goldschmidt and D. Chud\'a. Network intrusion datasets: a survey, limitations, and recommendations. \emph{Computers \& Security}, 2025. doi:10.1016/j.cose.2025.104510
+\bibitem{course} P-F. Marteau. Course slides and assignment of the IA\&DI module. ENSIBS, 2026.
+\end{thebibliography}
+
+\end{document}

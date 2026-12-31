@@ -1,0 +1,22 @@
+# Dataset and tables built from it
+DATASET.zip
+/data/
+
+# Local assistant files
+.hq/
+CLAUDE.md
+.claude/
+
+# Python environment and tool caches
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Build output
+build/
+dist/
+*.egg-info/
